@@ -1,0 +1,431 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>从《平台期》学叙事、改句子、选图表</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --ink: var(--foreground, #1e1d1b);
+      --quiet: var(--muted-foreground, #6b6860);
+      --paper: var(--card, #f7f4ed);
+      --wash: var(--secondary, #ede8dc);
+      --rule: var(--border, #dcd5c5);
+      --focus: var(--primary, #2b6cb0);
+      --olive: var(--accent, #959b55);
+      --rose: var(--destructive, #e04f6f);
+      --green: var(--success, #5b9a68);
+      --corner: var(--radius, 12px);
+      --sans: var(--font-sans, system-ui), "Microsoft YaHei", "PingFang SC", sans-serif;
+      --mono: var(--font-mono, Consolas), "Courier Prime", monospace;
+      --serif: "STZhongsong", "Songti SC", "Noto Serif CJK SC", SimSun, "STIX Two Text", serif;
+      --fern: color-mix(in srgb, var(--green) 49%, var(--ink));
+      --wine: color-mix(in srgb, var(--rose) 60%, var(--ink));
+      --pencil: color-mix(in srgb, #939548 62%, var(--ink));
+      --plate: color-mix(in srgb, #1d2524 92%, var(--paper));
+      --chalk: color-mix(in srgb, #f8f5e8 94%, var(--paper));
+      --silver: color-mix(in srgb, var(--chalk) 74%, var(--plate));
+      --grid: color-mix(in srgb, var(--chalk) 27%, var(--plate));
+      --pink: color-mix(in srgb, #ff9ba6 77%, var(--rose));
+      --gold: color-mix(in srgb, #e7ea91 88%, var(--olive));
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --ink: var(--foreground, #eeeae0); --quiet: var(--muted-foreground, #bab5a8);
+        --paper: var(--card, #292b27); --wash: var(--secondary, #34372f);
+        --rule: var(--border, #4a4d43); --focus: var(--primary, #93bfea);
+        --fern: color-mix(in srgb, var(--green) 45%, var(--ink));
+      }
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { margin: 0; }
+    body { color: var(--ink); font: 15px/1.48 var(--sans); }
+    main { min-width: 0; container-type: inline-size; }
+    h1, h2, h3, p, figure, blockquote, ol { margin: 0; }
+    button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
+    button:focus-visible, [role="tabpanel"]:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+    button:hover { text-decoration: underline; text-underline-offset: .22em; }
+    [hidden] { display: none !important; }
+    .heading { display: flex; align-items: baseline; justify-content: space-between; gap: 6px 12px; flex-wrap: wrap; }
+    h1, h2 { font: 700 clamp(21px, 3.8vw, 27px)/1.22 var(--serif); letter-spacing: -.035em; }
+    .qualifier { font: 500 13px/1.4 var(--sans); color: var(--quiet); margin-inline-end: 9px; letter-spacing: 0; }
+    .credit, .hint { color: var(--quiet); font-size: 13px; }
+    section + section { margin-block-start: 23px; }
+
+    /* The five nodes share an ordinal axis. Their real time ranges are printed with each scene. */
+    .score { position: relative; height: 105px; margin-block: 7px 10px; }
+    .score > svg { position: absolute; inset: 0 0 auto; width: 100%; height: 74px; }
+    .score .base { stroke: var(--rule); }
+    .score .under { fill: color-mix(in srgb, var(--pencil) 15%, transparent); }
+    .score .line { fill: none; stroke: var(--pencil); stroke-width: 2.5; }
+    .score .line, .score .base { vector-effect: non-scaling-stroke; }
+    .story-tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); position: absolute; inset: 0; }
+    .story-tabs button { position: relative; border: 0; padding: 0 0 2px; background: transparent; min-width: 0; }
+    .node { position: absolute; left: 50%; top: var(--y); transform: translate(-50%, -50%); width: 10px; height: 10px; border: 2px solid var(--pencil); border-radius: 50%; background: var(--paper); }
+    .story-tabs button[aria-selected="true"] .node { width: 15px; height: 15px; background: var(--pencil); box-shadow: 0 0 0 4px var(--paper), 0 0 0 5px var(--pencil); }
+    .station { position: absolute; top: 76px; left: 0; right: 0; color: var(--quiet); font-size: 14px; }
+    .story-tabs [aria-selected="true"] .station { font-weight: 700; color: var(--ink); text-decoration: underline; text-decoration-color: var(--pencil); text-underline-offset: 5px; }
+    .story-panel { padding: 16px; background: var(--paper); border-radius: var(--corner); }
+    .scene-head { display: flex; align-items: baseline; justify-content: space-between; gap: 4px 12px; flex-wrap: wrap; }
+    .scene-head h3, .guide h3 { font: 700 20px/1.3 var(--serif); }
+    .time { color: var(--quiet); font: 12px/1.3 var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .story-copy { display: grid; grid-template-columns: 1.15fr 1fr; gap: 16px; margin-top: 8px; }
+    .story-copy p { font-size: 14px; line-height: 1.55; }
+    .story-copy b { font-size: 12px; margin-inline-end: .6em; color: var(--fern); }
+
+    .pills { display: flex; flex-wrap: wrap; gap: 5px; margin: 10px 0 9px; }
+    .pills button { border: 1px solid var(--rule); border-radius: 999px; padding: 4px 11px; min-height: 32px; background: transparent; font-size: 14px; }
+    .pills [aria-selected="true"] { color: var(--paper); background: var(--ink); border-color: var(--ink); }
+    .comparison { display: grid; grid-template-columns: .93fr 1.07fr; gap: 15px; }
+    .before { align-self: center; padding-block: 6px; }
+    .after { padding: 16px; border-radius: var(--corner); background: color-mix(in srgb, var(--pencil) 11%, var(--paper)); }
+    .voice { display: flex; gap: 5px; align-items: center; font-weight: 650; font-size: 12px; color: var(--quiet); }
+    .voice i { font: 700 17px/1 var(--sans); }
+    .before i { color: var(--wine); } .after i { color: var(--fern); }
+    .before blockquote { margin-top: 4px; font-size: 15px; }
+    .after blockquote { margin-top: 4px; font: 700 18px/1.48 var(--serif); }
+    .gloss { margin-top: 5px; color: var(--fern); font: 11px/1.3 var(--mono); letter-spacing: .06em; }
+    .formula { margin-top: 8px; font-size: 13px; color: var(--quiet); }
+    .formula b { color: var(--ink); font-weight: 650; }
+
+    .tasks { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: 2px 6px; margin-block: 9px 11px; }
+    .tasks button { min-width: 0; min-height: 38px; display: flex; align-items: center; justify-content: center; gap: 6px; border: 0; border-bottom: 2px solid var(--rule); padding: 4px 0; background: transparent; color: var(--quiet); font-size: 13px; }
+    .tasks [aria-selected="true"] { color: var(--ink); border-bottom-color: var(--pencil); font-weight: 700; }
+    .tasks svg { width: 22px; height: 16px; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
+    .tasks [aria-selected="true"] svg { color: var(--pencil); }
+    .workbench { display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr); align-items: center; gap: 18px; }
+    .plate { background: var(--plate); padding: 16px; border-radius: var(--corner); min-width: 0; }
+    .diagram { display: block; width: 100%; height: 230px; color: var(--chalk); }
+    .diagram text { fill: var(--chalk); font: 15px var(--sans); }
+    .diagram .faint { fill: var(--silver); font-size: 14px; }
+    .diagram .value { font: 700 26px var(--mono); letter-spacing: -.07em; }
+    .diagram .pink { fill: var(--pink); } .diagram .gold { fill: var(--gold); }
+    .diagram .axis, .diagram .guide-line { fill: none; stroke: var(--grid); stroke-width: 1.3; }
+    .diagram .guide-line { stroke-dasharray: 4 5; }
+    .diagram .bad-line, .diagram .good-line { fill: none; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+    .diagram .bad-line { stroke: var(--pink); } .diagram .good-line { stroke: var(--gold); }
+    .diagram .cap { font: 700 16px var(--mono); letter-spacing: .02em; }
+    .guide { min-width: 0; }
+    .guide h3 { font-size: 23px; }
+    .guide .gloss { margin-top: 4px; color: var(--quiet); }
+    .guide-copy { margin-top: 10px; font-size: 15px; line-height: 1.58; }
+    .action { display: inline-flex; justify-content: center; align-items: center; gap: 7px; min-height: 35px; margin-top: 13px; padding: 5px 12px; border: 1px solid var(--pencil); border-radius: 999px; color: var(--ink); background: transparent; font-size: 14px; font-weight: 600; }
+    .action svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; }
+    .rule-strip { margin-top: 17px; }
+    .rule-strip h2 { font: 650 15px/1.4 var(--sans); letter-spacing: 0; }
+    .rule-strip ol { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); list-style: none; margin-top: 8px; padding: 0; border-top: 1px solid var(--rule); }
+    .rule-strip li { padding: 8px 8px 0; font-size: 12px; color: var(--quiet); }
+    .rule-strip li:first-child { padding-left: 0; }
+    .rule-strip li + li { border-inline-start: 1px solid var(--rule); }
+    .rule-strip b { display: block; font: 700 16px/1.4 var(--serif); color: var(--ink); }
+
+    /* Each drawing owns its states. All default drawings are already at a readable endpoint. */
+    [data-scene] .alternate, [data-scene] .third { display: none; }
+    [data-step="1"] .initial, [data-step="2"] .initial { display: none; }
+    [data-step="1"] .alternate, [data-step="2"] .third { display: inline; }
+    #chart-ice .lift { transition: transform 550ms cubic-bezier(.2,.7,.2,1); }
+    #chart-ice[data-step="1"] .lift { transform: translateY(-31px); }
+    #chart-ice[data-step="2"] .lift { display: none; }
+    .orbit-ball { offset-path: path('M 69 0 a 69 12 0 1 1 -138 0 a 69 12 0 1 1 138 0'); offset-rotate: 0deg; animation: orbit 3s linear infinite; }
+    @keyframes orbit { to { offset-distance: 100%; } }
+    #chart-chunk .wrap { fill: none; stroke: var(--gold); stroke-width: 2.5; stroke-dasharray: 100; stroke-dashoffset: 100; transition: stroke-dashoffset 400ms ease-out; }
+    #chart-chunk[data-step="1"] .wrap { stroke-dashoffset: 0; }
+    #chart-chunk[data-step="1"] .word-box { stroke: var(--grid); }
+    #chart-insight .last-second, #chart-dip .recovery { stroke-dasharray: 100; stroke-dashoffset: 0; transition: stroke-dashoffset 1s cubic-bezier(.36,.03,.18,1); }
+    #chart-insight[data-step="1"] .last-second, #chart-dip[data-step="1"] .recovery { stroke-dashoffset: 100; transition-duration: 0s; }
+    #chart-drill.replaying .sheets { animation: pile 380ms ease-in-out 3 alternate; }
+    @keyframes pile { from { transform: translateY(4px); } to { transform: translateY(-3px); } }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+    @container (max-width: 610px) {
+      .workbench { grid-template-columns: 1fr; gap: 11px; }
+      .guide { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 8px; }
+      .guide h3 { font-size: 20px; } .guide .gloss { grid-area: 2 / 1; margin: 0; }
+      .guide .action { grid-area: 1 / 2 / 3 / 3; margin: 0; }
+      .guide-copy { grid-column: 1 / -1; grid-row: 3; margin-top: 6px; }
+      .tasks { grid-template-columns: repeat(3,minmax(0,1fr)); }
+    }
+    @container (max-width: 460px) {
+      .qualifier { display: block; margin-bottom: 2px; }
+      .heading { align-items: flex-end; }
+      .score { height: 98px; margin-block: 5px 8px; }
+      .station { font-size: 13px; }
+      .story-copy { grid-template-columns: 1fr; gap: 5px; }
+      .scene-head { column-gap: 4px; } .scene-head h3 { font-size: 18px; }
+      .pills { gap: 4px; } .pills button { padding-inline: 8px; font-size: 13px; }
+      .comparison { grid-template-columns: .84fr 1.16fr; gap: 10px; }
+      .before blockquote { font-size: 14px; } .after blockquote { font-size: 16px; }
+      .rule-strip li { padding-inline: 5px; } .rule-strip b { font-size: 14px; }
+    }
+    @container (max-width: 335px) {
+      .hint { display: none; }
+      section + section { margin-block-start: 14px; }
+      .pills { gap: 3px; } .pills button { padding-inline: 4px; }
+      .tasks { margin-block: 6px 7px; }
+      .story-copy p { line-height: 1.45; }
+      .guide .action { padding-inline: 8px; font-size: 13px; }
+      .guide-copy { font-size: 14px; line-height: 1.48; }
+      .rule-strip { margin-top: 12px; } .rule-strip li { padding-inline: 3px; }
+      .rule-strip b { font-size: 13px; }
+    }
+  </style>
+</head>
+<body>
+<main>
+  <section aria-labelledby="story-heading">
+    <div class="heading"><h1 id="story-heading"><span class="qualifier">通用叙事骨架</span>五段式情绪曲线</h1><span class="credit">黑洞。作品《平台期》</span></div>
+    <div class="score">
+      <svg viewBox="0 0 600 74" preserveAspectRatio="none" aria-hidden="true">
+        <defs><path id="score-line" d="M0 20 C10 20 12 52 22 52 S33 26 37 44 S49 36 53 46 Q57 60 60 60 C93 65 123 58 151 40 S174 22 180 23 C204 24 212 62 232 48 S257 23 271 36 S288 51 300 44 S317 18 333 31 S356 48 371 37 S398 22 420 31 C438 32 446 55 461 47 S492 32 502 34 S527 14 540 12 S574 7 600 15"/></defs>
+        <path class="under" d="M0 20 C10 20 12 52 22 52 S33 26 37 44 S49 36 53 46 Q57 60 60 60 C93 65 123 58 151 40 S174 22 180 23 C204 24 212 62 232 48 S257 23 271 36 S288 51 300 44 S317 18 333 31 S356 48 371 37 S398 22 420 31 C438 32 446 55 461 47 S492 32 502 34 S527 14 540 12 S574 7 600 15 V73 H0Z"/>
+        <path class="base" d="M0 73H600 M60 70V74 M180 70V74 M300 70V74 M420 70V74 M540 70V74"/><use href="#score-line" class="line"/>
+      </svg>
+      <div id="story-tabs" class="story-tabs" role="tablist" aria-label="按叙事顺序选择片段">
+        <button type="button" role="tab" id="story-tab-1" aria-controls="story-1" aria-selected="true" style="--y:60px"><span class="node"></span><span class="station">三刀痛点</span></button>
+        <button type="button" role="tab" id="story-tab-2" aria-controls="story-2" aria-selected="false" tabindex="-1" style="--y:23px"><span class="node"></span><span class="station">二选一</span></button>
+        <button type="button" role="tab" id="story-tab-3" aria-controls="story-3" aria-selected="false" tabindex="-1" style="--y:44px"><span class="node"></span><span class="station">实验回环</span></button>
+        <button type="button" role="tab" id="story-tab-4" aria-controls="story-4" aria-selected="false" tabindex="-1" style="--y:31px"><span class="node"></span><span class="station">行动开关</span></button>
+        <button type="button" role="tab" id="story-tab-5" aria-controls="story-5" aria-selected="false" tabindex="-1" style="--y:12px"><span class="node"></span><span class="station">原景回收</span></button>
+      </div>
+    </div>
+    <article id="story-1" class="story-panel" role="tabpanel" tabindex="0" aria-labelledby="story-tab-1">
+      <div class="scene-head"><h3>三刀日常痛点，替观众说破心声</h3><span class="time">0:00–0:20</span></div>
+      <div class="story-copy"><p><b>原片</b>美剧一关 CC，台词就模糊了。五线谱第 4 个音闪红卡住，刷了 300 道题，模考还是 86 分。「是不是我根本不是这块料？」</p><p><b>套用</b>先连切三个日常场景，每个用三秒演出卡住的瞬间，再替观众说出心里最怕的那句话。</p></div>
+    </article>
+    <article id="story-2" class="story-panel" role="tabpanel" tabindex="0" aria-labelledby="story-tab-2" hidden>
+      <div class="scene-head"><h3>把悬念收成一道二选一</h3><span class="time">0:21–0:29</span></div>
+      <div class="story-copy"><p><b>原片</b>痛苦演了 27 秒，才有了「平台期」这个名字。紧跟一句「到底是在积累，还是在原地打转？」</p><p><b>套用</b>等观众认出这种感受，再说它叫什么。把主题写成一道能用来判断自己处境的二选一。</p></div>
+    </article>
+    <article id="story-3" class="story-panel" role="tabpanel" tabindex="0" aria-labelledby="story-tab-3" hidden>
+      <div class="scene-head"><h3>做一个小实验，就拉回一次日常</h3><span class="time">0:30–2:34</span></div>
+      <div class="story-copy"><p><b>原片</b>1897 年电报组块化，接回美剧「听英语也一样」。再用 1987 年硬币演顿悟、2003 年键盘光锥演视线、2007／2020 年立体几何演穿插练习（89%→20% 与 60%→63%）。</p><p><b>套用</b>每项研究只拿一个能演出来的变化。讲完马上用「……也一样」接回观众自己的生活。</p></div>
+    </article>
+    <article id="story-4" class="story-panel" role="tabpanel" tabindex="0" aria-labelledby="story-tab-4" hidden>
+      <div class="scene-head"><h3>给一个开关，也预告那道小坑</h3><span class="time">2:35–2:48</span></div>
+      <div class="story-copy"><p><b>原片</b>「看你练的是已经会的还是不太会的。」刚换练法，成绩还可能先掉一阵。J 型曲线把这个小坑画了出来。</p><p><b>套用</b>给观众一个今天就能自检的开关，同时说清第一次动手时，哪种阵痛可以预期。</p></div>
+    </article>
+    <article id="story-5" class="story-panel" role="tabpanel" tabindex="0" aria-labelledby="story-tab-5" hidden>
+      <div class="scene-head"><h3>收回三个原景，把问题留给观众</h3><span class="time">2:49–3:20</span></div>
+      <div class="story-copy"><p><b>原片</b>美剧字幕清晰、乐谱全绿、模考 86→98，三个原景并排登上三级砖阶。紧跟「前提是往难处练」，再问「你现在是在积累还是打转？」</p><p><b>套用</b>让开头的三样道具带着变化回来。观众刚松口气，补上结论成立的条件，再把二选一抛给评论区。</p></div>
+    </article>
+  </section>
+
+  <section aria-labelledby="words-heading">
+    <div class="heading"><h2 id="words-heading">去学术腔翻译机</h2><span class="hint">换个术语，看两种说法</span></div>
+    <div id="word-tabs" class="pills" role="tablist" aria-label="选择一个术语">
+      <button type="button" role="tab" id="word-tab-1" title="Chunking" aria-controls="words" aria-selected="true">组块化</button>
+      <button type="button" role="tab" id="word-tab-2" title="Interleaved Practice" aria-controls="words" aria-selected="false" tabindex="-1">穿插练习</button>
+      <button type="button" role="tab" id="word-tab-3" title="Automaticity" aria-controls="words" aria-selected="false" tabindex="-1">自动化停滞</button>
+      <button type="button" role="tab" id="word-tab-4" title="Performance vs Learning" aria-controls="words" aria-selected="false" tabindex="-1">表现与学习分离</button>
+    </div>
+    <div class="comparison" id="words" role="tabpanel" tabindex="0" aria-labelledby="word-tab-1">
+      <div class="before"><p class="voice"><i aria-hidden="true">×</i>普通科普 / AI 腔</p><blockquote id="academic">大脑通过工作记忆组块化提升编码吞吐效率</blockquote></div>
+      <div class="after"><p class="voice"><i aria-hidden="true">✓</i>黑洞式人话</p><blockquote id="plain">先是一个词一个词地听，熟了以后开始一串一串地听</blockquote><p class="gloss" id="word-gloss" lang="en">IN CHUNKS</p></div>
+    </div>
+    <p class="formula"><b>删名词</b> → 换两极动词 → 极小英文角标留质感</p>
+  </section>
+
+  <section aria-labelledby="chart-heading">
+    <div class="heading"><h2 id="chart-heading">认知任务 → 图表武器库</h2><span class="hint">选想讲的变化</span></div>
+    <div class="tasks" id="chart-tabs" role="tablist" aria-label="选择要讲的逻辑">
+      <button type="button" role="tab" id="chart-tab-1" aria-controls="chart-panel" aria-selected="true"><svg viewBox="0 0 24 16" aria-hidden="true"><path d="M2 2 22 14M2 12 22 5"/></svg>反转打脸</button>
+      <button type="button" role="tab" id="chart-tab-2" aria-controls="chart-panel" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 16" aria-hidden="true"><path d="M1 5h22M4 8h7v2H4zm9 0h7v2h-7zM8 12h8v2H8z"/></svg>暗处蓄力</button>
+      <button type="button" role="tab" id="chart-tab-3" aria-controls="chart-panel" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 16" aria-hidden="true"><path d="M2 2v12h8M22 2v12h-8M5 6h4m5 0h4"/></svg>突然变快</button>
+      <button type="button" role="tab" id="chart-tab-4" aria-controls="chart-panel" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 16" aria-hidden="true"><path d="M2 13h14V3h6"/></svg>错觉与顿悟</button>
+      <button type="button" role="tab" id="chart-tab-5" aria-controls="chart-panel" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 16" aria-hidden="true"><path d="m2 12 4-3 3 1 4-8m2 10h7m-7 2h7"/></svg>投入却停滞</button>
+      <button type="button" role="tab" id="chart-tab-6" aria-controls="chart-panel" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 16" aria-hidden="true"><path d="M2 6h6c2 0 2 7 5 7s5-6 9-11"/></svg>先差后好</button>
+    </div>
+    <div class="workbench" id="chart-panel" role="tabpanel" aria-labelledby="chart-tab-1">
+      <figure class="plate">
+        <svg id="diagram" class="diagram" viewBox="0 0 400 220" role="img" aria-labelledby="diagram-title diagram-desc">
+          <title id="diagram-title">两轴斜率交叉图</title><desc id="diagram-desc">一种一种练从 89% 降至 20%，混着练从 60% 升至 63%。右边有 54 格样本示意。</desc>
+          <defs>
+            <pattern id="sample-square" width="9" height="9" patternUnits="userSpaceOnUse"><rect width="6" height="6" rx="1" fill="var(--silver)"/></pattern>
+            <pattern id="soil" width="11" height="9" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r=".8" fill="var(--grid)"/></pattern>
+            <g id="bead"><circle r="12" fill="var(--gold)" fill-opacity=".12"/><circle r="6" fill="var(--gold)"/><circle cx="-1.5" cy="-2" r="2" fill="var(--chalk)"/></g>
+            <g id="brick"><rect width="28" height="16" rx="2" fill="var(--gold)" fill-opacity=".24" stroke="var(--gold)"/><path d="M3 3h21" stroke="var(--gold)"/></g>
+            <g id="brick-row"><use href="#brick"/><use href="#brick" x="32"/><use href="#brick" x="64"/><use href="#brick" x="96"/><use href="#brick" x="128"/></g>
+            <g id="coin"><circle r="7" fill="var(--gold)" fill-opacity=".21" stroke="var(--gold)"/><circle r="4.3" fill="none" stroke="var(--gold)" stroke-width=".7"/></g>
+            <g id="sheet"><rect width="85" height="65" rx="2" fill="var(--plate)" stroke="var(--silver)"/><path d="M13 15h50m-50 11h61m-61 11h47m-47 10h55" stroke="var(--grid)" stroke-width="2"/></g>
+          </defs>
+          <g id="chart-cross" data-scene data-step="0">
+            <g class="initial">
+              <path class="axis" d="M77 35v143M232 35v143"/><path class="bad-line" d="M77 56 232 166.4"/><path class="good-line" d="M77 102.4 232 97.6"/>
+              <g class="pink"><circle cx="77" cy="56" r="4.5"/><circle cx="232" cy="166.4" r="4.5"/></g><g class="gold"><circle cx="77" cy="102.4" r="4.5"/><circle cx="232" cy="97.6" r="4.5"/></g>
+              <text x="67" y="63" text-anchor="end" class="value pink">89%</text><text x="67" y="111" text-anchor="end" class="value gold">60%</text>
+              <text x="243" y="105" class="value gold">63%</text><text x="243" y="175" class="value pink">20%</text>
+              <text x="81" y="37" class="pink">一种一种练</text><text x="77" y="128" class="gold">混着练</text>
+            </g>
+            <g class="alternate">
+              <path class="axis" d="M22 198h270"/><path d="M39 56h28v142H39zM195 166.4h28V198h-28z" class="pink"/><path d="M89 102.4h28V198H89zM245 97.6h28V198h-28z" class="gold"/>
+              <g text-anchor="middle"><text x="53" y="31" class="pink">单练</text><text x="53" y="51" class="pink cap">89%</text><text x="103" y="78" class="gold">混练</text><text x="103" y="97" class="gold cap">60%</text><text x="209" y="141" class="pink">单练</text><text x="209" y="161" class="pink cap">20%</text><text x="259" y="73" class="gold">混练</text><text x="259" y="92" class="gold cap">63%</text></g>
+            </g>
+            <g text-anchor="middle"><text x="77" y="217" class="faint">练的时候</text><text x="232" y="217" class="faint">一周后考试</text></g>
+            <path class="guide-line" d="M307 47v126"/><g transform="translate(331 52)"><rect id="matrix-cells" width="54" height="81" fill="url(#sample-square)"/></g>
+            <text x="355" y="151" text-anchor="middle" class="cap">54 格</text><text x="355" y="173" text-anchor="middle" class="faint">样本示意</text>
+          </g>
+          <g id="chart-ice" data-scene data-step="0" hidden>
+            <path d="M10 111h380v90H10z" fill="url(#soil)"/><path class="guide-line" d="M12 110H389"/>
+            <g class="initial"><text x="16" y="38" class="faint">地面看似没动</text><path d="M12 110h377" stroke="var(--silver)" stroke-width="6" stroke-opacity=".15"/><path d="M12 110h377" stroke="var(--chalk)" stroke-width="2"/><text x="18" y="193" class="gold">地下在积累</text></g>
+            <g class="alternate"><text x="16" y="38" class="gold">积累顶高了一阶</text><path d="M12 110h122V79h255" fill="none" stroke="var(--chalk)" stroke-width="6" stroke-opacity=".15"/><path d="M12 110h122V79h255" fill="none" stroke="var(--chalk)" stroke-width="2"/><path d="M337 106V84m-5 5 5-6 5 6" fill="none" stroke="var(--gold)" stroke-width="2"/></g>
+            <g class="lift"><use href="#bead" x="232" y="104"/><use href="#brick-row" x="145" y="119"/><use href="#brick-row" x="154" y="139"/></g>
+            <g class="third"><text x="16" y="38" class="faint">地面绕了一圈</text><path d="M12 110h377" stroke="var(--silver)" stroke-width="2"/><g transform="translate(222 102)"><ellipse rx="69" ry="12" fill="var(--plate)" stroke="var(--pink)" stroke-dasharray="4 4"/><g class="orbit-ball"><use href="#bead"/></g></g><text x="18" y="193" class="pink">地下还是空的</text></g>
+          </g>
+          <g id="chart-chunk" data-scene data-step="0" hidden>
+            <text x="200" y="44" text-anchor="middle" class="initial faint">一个词，一个词地听</text><text x="200" y="44" text-anchor="middle" class="alternate gold">一串，一串地听</text>
+            <g class="word-box" fill="none" stroke="var(--silver)"><rect x="19" y="84" width="64" height="47" rx="3"/><rect x="90" y="84" width="87" height="47" rx="3"/><rect x="223" y="84" width="80" height="47" rx="3"/><rect x="310" y="84" width="66" height="47" rx="3"/></g>
+            <g class="wrap"><rect x="10" y="73" width="178" height="69" rx="7" pathLength="100"/><rect x="212" y="73" width="175" height="69" rx="7" pathLength="100"/></g>
+            <g text-anchor="middle"><text class="cap" x="51" y="114">THE</text><text class="cap" x="133" y="114">TRAIN</text><text class="cap" x="263" y="114">WILL</text><text class="cap" x="343" y="114">BE</text></g>
+            <g class="initial" text-anchor="middle"><path class="axis" d="M51 141v16m82-16v16m130-16v16m80-16v16"/><text x="200" y="190" class="faint">四个词，逐个辨认</text></g>
+            <g class="alternate" text-anchor="middle"><path d="M51 150q0 9 12 9h27q9 0 9 8 0-8 9-8h13q12 0 12-9m130 0q0 9 12 9h17q9 0 9 8 0-8 9-8h21q12 0 12-9" fill="none" stroke="var(--gold)"/><text x="99" y="192" class="cap gold">THE TRAIN</text><text x="299" y="192" class="cap gold">WILL BE</text></g>
+          </g>
+          <g id="chart-insight" data-scene data-step="0" hidden>
+            <g transform="translate(198 18)"><use href="#coin" x="-27"/><use href="#coin" x="-9"/><use href="#coin" x="9"/><use href="#coin" x="27"/><use href="#coin" x="-18" y="15"/><use href="#coin" y="15"/><use href="#coin" x="18" y="15"/><use href="#coin" x="-9" y="30"/><use href="#coin" x="9" y="30"/><use href="#coin" y="45"/></g>
+            <path class="axis" d="M52 92v100h330"/><text x="23" y="109" class="faint">近</text><text x="23" y="188" class="faint">远</text>
+            <path class="bad-line" d="M56 181C130 181 174 179 222 180S277 182 302 180"/><path class="bad-line last-second" pathLength="100" d="M302 180V102H332"/>
+            <text x="337" y="108" class="initial pink">答案</text><text x="79" y="167" class="faint">觉得自己还很远</text>
+          </g>
+          <g id="chart-drill" data-scene data-step="0" hidden>
+            <g class="sheets"><use href="#sheet" x="40" y="42" transform="rotate(-12 82 76)"/><use href="#sheet" x="49" y="39" transform="rotate(-5 91 72)"/><use href="#sheet" x="57" y="35" transform="rotate(6 99 68)"/></g>
+            <text x="95" y="161" text-anchor="middle" class="value gold" style="font-size:42px" id="problem-count">300</text><text x="95" y="190" text-anchor="middle" class="faint" id="count-unit">道题</text>
+            <path class="guide-line" d="M192 29v165"/><rect x="225" y="49" width="140" height="116" rx="6" fill="none" stroke="var(--pink)" stroke-width="8" stroke-opacity=".18"/><rect x="225" y="49" width="140" height="116" rx="6" fill="none" stroke="var(--pink)" stroke-width="3"/>
+            <text x="295" y="78" text-anchor="middle" class="faint">模考</text><text x="282" y="136" text-anchor="middle" class="value pink" style="font-size:55px">86</text><text x="319" y="132" class="pink">分</text>
+          </g>
+          <g id="chart-dip" data-scene data-step="0" hidden>
+            <path class="guide-line" d="M116 38v133"/><text x="116" y="28" text-anchor="middle" class="faint">换练法</text>
+            <path d="M15 92H116" fill="none" stroke="var(--silver)" stroke-width="3"/><path class="bad-line" d="M116 92C144 92 153 149 187 149"/><path class="bad-line initial" d="M187 149C221 149 226 122 247 93"/><path class="good-line recovery" pathLength="100" d="M247 93C272 63 307 56 351 29"/>
+            <circle cx="187" cy="149" r="4.5" class="pink"/><text x="187" y="179" text-anchor="middle" class="pink">先掉一阵</text><text x="187" y="201" text-anchor="middle" class="faint">新办法还没练熟</text><text class="initial gold" x="316" y="64">练熟以后</text>
+          </g>
+        </svg>
+      </figure>
+      <div class="guide" aria-label="选图心法">
+        <h3 id="chart-name">两轴斜率交叉图</h3><p id="chart-gloss" class="gloss">Slopegraph X-Cross</p>
+        <p class="guide-copy" id="chart-why">想让人半秒看懂谁反超了谁，就让两条线交叉。换成并排柱图，眼睛得来回找四根柱子。右侧 54 格提示这是一组样本。</p>
+        <button class="action" id="chart-action" type="button" aria-controls="diagram"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M2 6h13m-4-4 4 4-4 4M16 12H3m4-4-4 4 4 4"/></svg><span id="action-label">对比并排柱图</span></button>
+      </div>
+    </div>
+  </section>
+
+  <footer class="rule-strip" aria-labelledby="rules-heading">
+    <h2 id="rules-heading">4 条通用图表净化铁律</h2>
+    <ol><li><b>标签贴线端</b>删图例和多余刻度</li><li><b>一图一动词</b>只演一个变化</li><li><b>全片用两色</b>红示警，绿或金示突破</li><li><b>轴名成金句</b>原地改写轴标题</li></ol>
+  </footer>
+  <noscript><p>开启 JavaScript 即可切换片段、译句和图表。</p></noscript>
+</main>
+<script>
+  'use strict';
+  const byId = (id) => document.getElementById(id);
+
+  // Arrow keys move within a set. Tab moves on to the next independent control.
+  function wireTabs(id, onPick) {
+    const tabs = [...byId(id).querySelectorAll('[role="tab"]')];
+    function pick(index) {
+      tabs.forEach((tab, n) => {
+        tab.setAttribute('aria-selected', String(n === index));
+        tab.tabIndex = n === index ? 0 : -1;
+      });
+      onPick(index, tabs[index]);
+    }
+    tabs.forEach((tab, index) => {
+      tab.addEventListener('click', () => pick(index));
+      tab.addEventListener('keydown', (event) => {
+        const next = { ArrowLeft: (index + tabs.length - 1) % tabs.length, ArrowRight: (index + 1) % tabs.length, Home: 0, End: tabs.length - 1 }[event.key];
+        if (next === undefined) return;
+        event.preventDefault();
+        tabs[next].focus();
+        pick(next);
+      });
+    });
+  }
+  const storyPanels = [...document.querySelectorAll('.story-panel')];
+  wireTabs('story-tabs', (index) => storyPanels.forEach((panel, n) => { panel.hidden = n !== index; }));
+
+  const words = [
+    [byId('academic').textContent, byId('plain').textContent, 'IN CHUNKS'],
+    ['交替穿插练习相比集中式组块练习具有更优长期保持率', '一种一种练（顺但忘得快） vs 混着练（老出错但考得好）', 'BLOCKED vs MIXED'],
+    ['技能进入自动化加工阶段后认知负荷降低导致停滞', '一件事练到不用想以后，水平就停在这儿了', 'AUTOPILOT'],
+    ['练习期即时绩效与远期迁移习得存在显著解耦现象', '练的时候顺不顺，跟最后学没学会，常常是两回事', 'PRACTICE vs TEST']
+  ];
+  wireTabs('word-tabs', (index, tab) => {
+    byId('words').setAttribute('aria-labelledby', tab.id);
+    const [before, after, gloss] = words[index];
+    byId('academic').textContent = before;
+    byId('plain').textContent = after;
+    byId('word-gloss').textContent = gloss;
+  });
+
+  const charts = [
+    { scene: 'chart-cross', name: byId('chart-name').textContent, gloss: 'Slopegraph X-Cross', why: byId('chart-why').textContent,
+      buttons: ['对比并排柱图', '看回两线交叉'], desc: [byId('diagram-desc').textContent, '同一组练习与考试成绩改成并排柱图。单练为 89%、20%，混练为 60%、63%。'] },
+    { scene: 'chart-ice', name: '地平线双层剖面图', gloss: '冰山蓄能', why: '讲复利或长期积累，把看不见的那部分放到地平线下。球还在原处时，先看地下有没有砖，再看砖能不能把地面顶高。',
+      buttons: ['点看突破', '对比原地打转', '再看地下蓄力'], desc: ['地面上的球没有移动，两排砖正在地下蓄力。', '两排砖向上顶，发光的球随地平线升高一阶。', '地下空无一物，球沿地面的虚线椭圆绕圈。'] },
+    { scene: 'chart-chunk', name: '颗粒度重组图', gloss: 'Chunking Box', why: '想讲层级、封装或批处理，就把碎格框成一块。词还是那四个，眼睛却可以从逐词辨认变成一串串地读。',
+      buttons: ['把四个词打包', '拆回四个词'], desc: ['THE、TRAIN、WILL、BE 各在一个单独的小格里。', '外层亮框将四个词分成 THE TRAIN 和 WILL BE 两个语块。'] },
+    { scene: 'chart-insight', name: '极简定性双视图', gloss: '去刻度折线', why: '讲顿悟、预期差或黑天鹅事件，轴上只留「远」和「近」。平线贴地越久，最后直冲「答案」的折角就越醒目。',
+      buttons: ['回到顿悟前', '看最后一秒'], desc: ['上方是倒三角硬币，下方的主观距离线长时间贴近「远」，最后垂直跃到「答案」。', '硬币仍在上方，下方只有贴近「远」的平线。'] },
+    { scene: 'chart-drill', name: '失衡双仪表', gloss: '左边狂飙，右边锁死', why: '让投入和结果并排。试卷越堆越多，模考的 86 分始终钉在原处，观众一眼就认出这种挫败。',
+      buttons: ['重演刷题'], desc: ['左边的试卷堆记着 300 道题，右边的模考成绩锁在 86 分。'] },
+    { scene: 'chart-dip', name: 'J 型低谷曲线', gloss: 'The Dip', why: '把换练法的时刻钉在轴上。观众先看见新办法还没练熟时的小坑，再看后面的上扬，就能为刚开始的退步留出余地。',
+      buttons: ['只看刚换练法', '看练熟以后'], desc: ['一条稳线越过「换练法」后先落进粉红小坑，再沿金色曲线上扬。', '只看换练法的头一段，曲线下探到「先掉一阵」。'] }
+  ];
+  let activeChart = 0;
+  let frameRequest = 0;
+  function setStep(step) {
+    const chart = charts[activeChart];
+    byId(chart.scene).dataset.step = String(step);
+    byId('action-label').textContent = chart.buttons[step];
+    byId('diagram-desc').textContent = chart.desc[step];
+  }
+  wireTabs('chart-tabs', (index, tab) => {
+    cancelAnimationFrame(frameRequest);
+    byId('chart-drill').classList.remove('replaying');
+    byId('problem-count').textContent = '300';
+    byId('count-unit').textContent = '道题';
+    activeChart = index;
+    const chart = charts[index];
+    charts.forEach((entry, n) => byId(entry.scene).toggleAttribute('hidden', n !== index));
+    byId('chart-panel').setAttribute('aria-labelledby', tab.id);
+    byId('chart-name').textContent = byId('diagram-title').textContent = chart.name;
+    byId('chart-gloss').textContent = chart.gloss;
+    byId('chart-why').textContent = chart.why;
+    setStep(0);
+  });
+
+  function replayPractice() {
+    cancelAnimationFrame(frameRequest);
+    const count = byId('problem-count');
+    const drill = byId('chart-drill');
+    const unit = byId('count-unit');
+    function finish() {
+      count.textContent = '300';
+      unit.textContent = '道题，刷完了';
+      byId('action-label').textContent = '再刷一遍';
+      byId('diagram-desc').textContent = '300 道题刷完，右边的模考成绩始终是 86 分。';
+      drill.classList.remove('replaying');
+    }
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      finish();
+      return;
+    }
+    unit.textContent = '道题';
+    const start = performance.now();
+    drill.classList.add('replaying');
+    function tick(now) {
+      const progress = Math.min(1, Math.max(0, (now - start) / 1100));
+      count.textContent = String(1 + Math.round(299 * (1 - (1 - progress) ** 2)));
+      if (progress < 1) frameRequest = requestAnimationFrame(tick);
+      else finish();
+    }
+    tick(start);
+  }
+  byId('chart-action').addEventListener('click', () => {
+    const chart = charts[activeChart];
+    if (chart.scene === 'chart-drill') return replayPractice();
+    const next = (Number(byId(chart.scene).dataset.step) + 1) % chart.buttons.length;
+    setStep(next);
+  });
+</script>
+</body>
+</html>

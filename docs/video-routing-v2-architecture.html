@@ -1,0 +1,566 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>谁做片，谁验片？ · VIDEO-ROUTING v2.0</title>
+<style>
+  :root {
+    --ink: var(--foreground, #302c25);
+    --sub: color-mix(in srgb, var(--muted-foreground, #665e50) 85%, var(--ink));
+    --stock: color-mix(in srgb, var(--card, #f9f5e9) 95%, #b58e55);
+    --line: color-mix(in srgb, var(--border, #cfc4ac) 80%, var(--ink));
+    --fine: var(--border, #dbd1bd);
+    --rust: color-mix(in srgb, #bc5132 65%, var(--ink));
+    --pine: color-mix(in srgb, #427e6c 60%, var(--ink));
+    --gold: color-mix(in srgb, #a67a37 60%, var(--ink));
+    --pencil: color-mix(in srgb, var(--rust) 9%, var(--stock));
+    --corner: var(--radius, 10px);
+    --serif: "STZhongsong", "Songti SC", "Noto Serif CJK SC", SimSun, Georgia, serif;
+    --sans: var(--font-sans, "Segoe UI"), "Microsoft YaHei", "PingFang SC", sans-serif;
+    --mono: var(--font-mono, Consolas), "Microsoft YaHei", monospace;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body, main { margin: 0; }
+  body { color: var(--ink); font: 15px/1.5 var(--sans); }
+  main { display: grid; gap: 24px; width: 100%; }
+  section, figure, div { min-width: 0; }
+  h1, h2, h3, p, figure, ol, dl, dd { margin: 0; }
+  h1, h2 { font-family: var(--serif); font-weight: 700; line-height: 1.16; letter-spacing: -.045em; }
+  h1 { font-size: clamp(32px, 5.8vw, 43px); }
+  h2 { font-size: clamp(25px, 4.4vw, 33px); }
+  button, input, select, summary { font: inherit; color: inherit; }
+  button, select, summary, input[type=range] { cursor: pointer; }
+  button { -webkit-tap-highlight-color: transparent; }
+  :is(button, select, summary, input, [role=button]):focus-visible { outline: 2px solid var(--ring, var(--rust)); outline-offset: 2px; }
+  .atlas { padding-top: 2px; }
+  .chapter { border-top: 1px solid var(--line); padding-top: 13px; }
+  .eyebrow { color: var(--rust); font: 650 11px/1.4 var(--mono); letter-spacing: .055em; }
+  .headrow { display: flex; flex-wrap: wrap; align-items: baseline; gap: 3px 14px; margin-top: 3px; }
+  .lede { color: var(--sub); font-size: 13px; line-height: 1.55; margin-top: 4px; }
+  .marginal { color: var(--sub); font: 12px/1.4 var(--mono); }
+  .compact-count { display: none; }
+  .topologies { display: flex; gap: 5px; margin: 11px 0 7px; }
+  .topologies button { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 0 5px; min-height: 34px; padding: 4px 11px; background: transparent; color: var(--sub); border: 1px solid var(--fine); border-radius: 4px; font-size: 13px; }
+  .topologies small { font-size: 11px; }
+  .topologies button[aria-pressed=true], .faults button[aria-pressed=true] { border-color: var(--rust); color: var(--rust); background: var(--pencil); font-weight: 700; }
+  .paper { background: var(--stock); padding: 16px; border-radius: var(--corner); }
+  .floor { width: 100%; height: 218px; display: block; overflow: visible; }
+  .floor text { font-family: var(--sans); }
+  .floor .wall { fill: none; stroke: var(--line); stroke-width: 1.4; }
+  .floor .millwork { fill: none; stroke: var(--line); stroke-width: .85; }
+  .floor .room-name { fill: var(--ink); font: 700 14px var(--serif); }
+  .floor .room-note { fill: var(--sub); font: 10.5px var(--sans); }
+  .floor .wire { fill: none; stroke: var(--pine); stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+  .floor .wire.optional { stroke-dasharray: 3 3; }
+  .seat { cursor: pointer; outline: none; }
+  .hit { fill: transparent; stroke: transparent; stroke-width: 1.2; }
+  .seat:hover .hit, .seat:focus-visible .hit { fill: var(--pencil); stroke: var(--rust); }
+  .seat[aria-pressed=true] .seat-name { fill: var(--rust); text-decoration: underline; text-underline-offset: 3px; }
+  .seat .instrument { color: var(--ink); }
+  .seat[data-lead=true] .instrument { color: var(--rust); }
+  .lead-ring { display: none; fill: var(--pencil); stroke: var(--rust); stroke-width: 1.5; }
+  .seat[data-lead=true] .lead-ring { display: block; }
+  .seat-name { fill: var(--ink); font: 650 12px var(--mono) !important; }
+  .seat-job { fill: var(--sub); font-size: 11.5px; }
+  .seat[data-lead=true] .seat-job { fill: var(--rust); font-weight: 700; }
+  .map-caption { margin-top: 5px; color: var(--sub); font-size: 12px; }
+  .map-caption b { color: var(--pine); }
+  .plaque { display: grid; grid-template-columns: minmax(112px,.88fr) 2.7fr; gap: 8px 16px; padding: 10px 0 7px; align-items: baseline; }
+  .plaque h3 { color: var(--rust); font: 700 14px/1.45 var(--mono); }
+  .plaque dl { display: flex; flex-wrap: wrap; gap: 2px 12px; color: var(--ink); font-size: 12px; }
+  .plaque dl div { display: inline; }
+  .plaque dt, .plaque dd { display: inline; }
+  .plaque dt { color: var(--sub); font-weight: 650; margin-right: 4px; }
+  details { border-top: 1px dotted var(--line); }
+  summary { width: fit-content; min-height: 28px; padding-block: 5px; color: var(--sub); font-size: 12px; font-weight: 650; }
+  .dispatch { list-style: none; padding: 0; font-size: 13px; }
+  .route-reader { display: flex; gap: 4px 10px; flex-wrap: wrap; align-items: baseline; padding: 2px 0 5px; }
+  .route-reader .dispatch { flex: 1 1 240px; }
+  .atlas:has(details[open]) .plaque { display: none; }
+  .dispatch b { color: var(--pine); }
+  .faults { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 5px; margin: 9px 0; }
+  .faults button, .steps button { background: transparent; border: 1px solid var(--fine); border-radius: 4px; line-height: 1.35; }
+  .faults button { text-align: left; padding: 6px 8px; font-size: 13px; min-height: 31px; }
+  .faults button:hover, .steps button:hover { border-color: var(--rust); }
+  .filmstrip { position: relative; display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); list-style: none; padding: 10px 0; margin: 0; isolation: isolate; }
+  .filmstrip::before, .filmstrip::after { content: ""; position: absolute; height: 4px; left: 0; right: 0; background: repeating-linear-gradient(90deg, var(--line) 0 6px, transparent 6px 13px); }
+  .filmstrip::before { top: 1px; } .filmstrip::after { bottom: 1px; }
+  .filmstrip li { display: grid; justify-items: center; gap: 1px; border-inline-start: 1px solid var(--fine); color: var(--sub); }
+  .filmstrip li:last-child { border-inline-end: 1px solid var(--fine); }
+  .filmstrip li[data-lit=true] { background: var(--pencil); color: var(--rust); box-shadow: inset 0 -2px var(--rust); }
+  .filmstrip svg { width: 42px; height: 24px; }
+  .filmstrip small { font: 10px/1.25 var(--mono); }
+  .filmstrip b { font: 700 13px/1.35 var(--sans); }
+  .verdict { border-inline-start: 3px solid var(--rust); padding-left: 10px; margin-top: 10px; font-size: 13px; line-height: 1.55; }
+  .verdict b { color: var(--rust); } .verdict span { color: var(--sub); }
+  .bench { display: grid; grid-template-columns: minmax(0,.85fr) minmax(0,1.43fr); grid-template-areas: "scene score" "lens scrub"; gap: 12px 18px; margin-top: 9px; align-items: start; }
+  .scene { grid-area: scene; } .scene-svg { width: 100%; aspect-ratio: 16/9; display: block; border-radius: 4px; }
+  .layers { margin-top: 4px; color: var(--sub); font-size: 11px; line-height: 1.45; }
+  .layers b { color: var(--gold); }
+  .score { grid-area: score; align-self: center; } .score-svg { display: block; width: 100%; height: 150px; }
+  .score svg text, .lens svg text { font-family: var(--mono); fill: var(--sub); }
+  .lens { grid-area: lens; display: grid; grid-template-columns: 1fr minmax(87px, .85fr); align-items: center; gap: 3px 5px; }
+  .lens svg { width: 100%; height: 48px; }
+  .switch { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; min-height: 32px; width: fit-content; border: 0; padding: 0; background: transparent; text-align: left; font-size: 11px; font-weight: 650; }
+  .toggle { width: 32px; height: 17px; border: 1px solid var(--sub); border-radius: 12px; display: inline-flex; align-items: center; padding: 2px; color: var(--pine); }
+  .toggle::before { content: ""; width: 11px; height: 11px; border-radius: 50%; background: currentColor; }
+  .switch[aria-checked=true] .toggle { justify-content: flex-end; color: var(--rust); border-color: var(--rust); }
+  .scrub { grid-area: scrub; }
+  .readout { display: flex; gap: 8px; justify-content: space-between; align-items: baseline; color: var(--ink); font-size: 12px; }
+  .readout b { color: var(--rust); font: 700 15px var(--mono); }
+  #frame { display: block; width: 100%; margin: 3px 0; height: 22px; accent-color: var(--rust); }
+  .steps { display: flex; justify-content: space-between; gap: 3px; }
+  .steps button { flex: 1; padding: 2px 3px; font: 11px/1.5 var(--mono); }
+  .steps button[aria-pressed=true] { border-color: var(--rust); color: var(--rust); font-weight: 700; }
+  .phase { margin-top: 7px; font-size: 13px; color: var(--sub); line-height: 1.5; }
+  .phase b { color: var(--ink); }
+  .reader { display: grid; grid-template-columns: auto minmax(0,1fr); margin-top: 9px; gap: 2px 10px; border-top: 1px dotted var(--line); padding: 7px 0 2px; align-items: center; }
+  .reader label { color: var(--rust); font-size: 12px; font-weight: 700; }
+  .reader select, .route-reader select { justify-self: start; max-width: 100%; background: var(--card, #fffcf3); color: var(--ink); border: 1px solid var(--fine); border-radius: 4px; padding: 3px 5px; font-size: 12px; }
+  .reader p { grid-column: 1/-1; min-height: 38px; margin: 3px 0; color: var(--sub); font-size: 13px; overflow-wrap: anywhere; }
+  .drawing-library { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; }
+  @media (max-width: 560px) {
+    main { gap: 13px; } .chapter { padding-top: 8px; } .headrow { gap: 2px 8px; }
+    .atlas .marginal { display: none; } .compact-count { display: inline; }
+    .topologies { margin-block: 7px 5px; }
+    .map-caption { margin-top: 3px; }
+    .topologies button { flex: 1; font-size: 12px; padding: 3px 5px; align-content: center; }
+    .floor { height: 226px; }
+    .floor .seat-name { font-size: 10.6px !important; } .floor .seat-job { font-size: 10.7px; }
+    .plaque { grid-template-columns: 1fr; gap: 2px; padding: 6px 0; }
+    .plaque dl { gap: 1px 8px; }
+    .faults { grid-template-columns: repeat(2,minmax(0,1fr)); } .faults button { min-height: 29px; font-size: 12px; }
+    .bench { grid-template-columns: minmax(0,1.85fr) minmax(85px,1fr); grid-template-areas: "scene lens" "score score" "scrub scrub"; gap: 5px 12px; }
+    .lens { grid-template-columns: 1fr; gap: 0; align-self: center; }
+    .score-svg { height: 126px; } .layers { font-size: 10.5px; }
+    .filmstrip svg { width: 34px; } .reader p { min-height: 47px; }
+  }
+  @media (min-width: 1280px) {
+    main { grid-template-columns: minmax(0,1.12fr) minmax(0,1fr); column-gap: 26px; align-items: start; }
+    .atlas { grid-row: span 2; } .chapter { grid-column: 2; }
+  }
+</style>
+</head>
+<body>
+<svg class="drawing-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+  <defs>
+    <g id="drafter" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M-15 6l5-17h23L8 6zM-10 9h22M-7 7l-3 6m15-6 3 6M-6 1l11-9M4-5l3-2"/><circle cx="-5" cy="0" r="2.4"/></g>
+    <g id="mixer" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round"><rect x="-15" y="-10" width="30" height="22" rx="2"/><path d="M-9-7v15m9-15v15m9-15v15"/><path stroke-width="4" d="M-11 2h4m5-6h4m5 9h4"/></g>
+    <g id="screen" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><rect x="-15" y="-11" width="25" height="18" rx="2"/><path d="M-6-7l7 4-7 5zM-4 7v5m-7 0H3m8-14a7 7 0 0 1 6 7v5m-13-5a7 7 0 0 1 7-7"/><rect x="3" y="5" width="3" height="6" rx="1"/><rect x="14" y="5" width="3" height="6" rx="1"/></g>
+    <g id="loupe" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round"><path d="M-15-10H8V7h-23zM-10-5h4v4h-4zm7 0h4v4h-4zm-7 8h4"/><circle cx="7" cy="5" r="6"/><path d="m11 10 6 5"/></g>
+    <g id="logic" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M-11 0h7l7-8h6M-4 0l7 8h6"/><circle cx="-13" cy="0" r="3"/><rect x="9" y="-11" width="6" height="6"/><rect x="9" y="5" width="6" height="6"/></g>
+    <g id="copies" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M-14-11H5v5M-10-7H9v5"/><rect x="-6" y="-3" width="21" height="15" rx="1"/><path d="M0 2h10M0 6h7"/></g>
+    <g id="director" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"><path d="M-12-10h24v7h-24zM-11-3v8H9v-8m-24 2h7m15 0h7m-25 6L11 14M10 5l-20 9"/></g>
+    <g id="editor" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linejoin="round"><path d="M-14-11H5v23h-19zM-10-5h9m-9 5h5m-5 5h3M-3 7l2-6 12-12 4 4L3 5zM8-8l4 4"/></g>
+    <g id="brake" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="-7" cy="-6" r="4"/><circle cx="-7" cy="6" r="4"/><path d="m-4-4 17 13m-17-5 17-13"/></g>
+    <g id="wave-icon" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M-17 0h5l2-4 3 11 4-17 4 21 3-15 3 7 2-3h8"/></g>
+  </defs>
+</svg>
+<main>
+  <section class="atlas" aria-labelledby="title">
+    <p class="eyebrow">VIDEO-ROUTING v2.0 · 双充裕池制片室<span class="compact-count"> · 6 常备 ＋ 2 保险</span></p>
+    <div class="headrow"><h1 id="title">谁做片，谁验片？</h1><span class="marginal">6 个常备席位 ＋ 2 个保险席位</span></div>
+    <p class="lede">点席位看分工。主控 → 叶子共两层，每批 ≤4 席，零自审。</p>
+    <div class="topologies" role="group" aria-label="执行拓扑">
+      <button type="button" data-mode="B" aria-pressed="true">拓扑 B · Astra 主执行直跑 <small>桌面项目默认</small></button>
+      <button type="button" data-mode="A" aria-pressed="false">拓扑 A · Neon 总控闭环</button>
+    </div>
+    <figure class="paper">
+      <svg id="floor" class="floor" viewBox="0 0 684 212" role="group" aria-label="制片工作室平面图，可选择八个席位">
+        <defs><marker id="arrow" orient="auto" markerWidth="5" markerHeight="5" refX="4.5" refY="2.5"><path d="M0 0 5 2.5 0 5z" fill="var(--pine)"/></marker></defs>
+        <g id="rooms" aria-hidden="true"></g><g id="wires" aria-hidden="true"></g><g id="seats"></g>
+      </svg>
+      <figcaption id="route-note" class="map-caption" aria-live="polite"></figcaption>
+    </figure>
+    <div class="plaque" id="plaque" aria-live="polite" aria-atomic="true">
+      <h3 id="seat-title">[6.2-Astra·max]</h3>
+      <dl><div><dt>管什么</dt><dd id="job"></dd></div><div><dt>为什么放这</dt><dd id="why"></dd></div><div><dt>严禁越界</dt><dd id="limit"></dd></div></dl>
+    </div>
+    <details><summary>六步派单顺序 · 优先采用第一条匹配的规则</summary>
+      <div class="route-reader">
+      <select id="dispatch-rule" aria-label="选择派单判据">
+        <option>① 参考与查证</option><option>② 创意与分幕</option><option>③ 声音与工程</option><option>④ 试片与终审</option><option>⑤ 机械批产</option><option>⑥ 重磅与终润</option>
+      </select>
+      <ol class="dispatch" aria-live="polite">
+        <li><b>参考片、事实、开拍七项确认</b>交 Neon，用户拍板分镜，复杂因果可请 Carbon 挑错。</li>
+        <li><b>创意方案、五层场景、翻页与 Drop</b>交 Astra。片子回到独立验片席。</li>
+        <li><b>测拍、拟音、波形校准、渲染与响度</b>交 Sol，跑断言，再由 Neon 抽听。</li>
+        <li><b>10 秒试片和全片终版</b>先做 Track 1，再并审静帧与原声，按需加逻辑红队。交帧号或秒数。</li>
+        <li><b>至少 5 个同构手写目标</b>，共用已验样板且可 100% 自动验收，交 Orch-Neon。Codex 限流或 10 分钟未启动也可接替。</li>
+        <li><b>重磅创意或两轮僵局</b>才考虑 Opus，对外终润才考虑 Sonnet。扣除在途预留和预计用量后分别须余 ≥15% / ≥20%，10% 为硬底仓。水位不可读时关闭自动派单。</li>
+      </ol></div>
+    </details>
+  </section>
+  <section class="chapter" aria-labelledby="qa-title">
+    <p class="eyebrow">10 秒试片 ＋ 全片终版</p>
+    <div class="headrow"><h2 id="qa-title">把故障送上验片台</h2><span class="marginal">四轨对抗 · 第五门管返工</span></div>
+    <p class="lede">点故障看谁拦截。先量化，再并行审片，复杂片加审逻辑。</p>
+    <div class="faults" role="group" aria-label="注入演练故障">
+      <button type="button" data-fault="delay" aria-pressed="true">M4A 慢 34 ms · 约 1 帧</button>
+      <button type="button" data-fault="ghost" aria-pressed="false">转场中帧双字重影</button>
+      <button type="button" data-fault="mask" aria-pressed="false">强鼓点吞掉拟音</button>
+      <button type="button" data-fault="year" aria-pressed="false">年份与 sources.md 打架</button>
+      <button type="button" data-fault="leap" aria-pressed="false">术语先出现，因果少一步</button>
+      <button type="button" data-fault="retry" aria-pressed="false">同一幕打回第 3 轮</button>
+    </div>
+    <ol class="filmstrip" aria-label="拦截轨道">
+      <li data-track="1"><svg viewBox="-21 -13 42 26" aria-hidden="true"><use href="#wave-icon"/></svg><small>TRACK 1</small><b>Sol</b></li>
+      <li data-track="2"><svg viewBox="-21 -14 42 29" aria-hidden="true"><use href="#loupe"/></svg><small>TRACK 2</small><b>Hydrogen</b></li>
+      <li data-track="3"><svg viewBox="-21 -14 42 29" aria-hidden="true"><use href="#screen"/></svg><small>TRACK 3</small><b>Neon</b></li>
+      <li data-track="4"><svg viewBox="-21 -14 42 29" aria-hidden="true"><use href="#logic"/></svg><small>TRACK 4</small><b>Carbon</b></li>
+      <li data-track="5"><svg viewBox="-21 -14 42 29" aria-hidden="true"><use href="#brake"/></svg><small>门禁 5</small><b>返工刹车</b></li>
+    </ol>
+    <div class="verdict" id="verdict" aria-live="polite" aria-atomic="true"><p><b id="gate"></b>　<span>演练回执</span></p><p id="finding"></p><p id="repair"></p></div>
+  </section>
+  <section class="chapter" aria-labelledby="drop-title">
+    <p class="eyebrow">bgm-02 ·《We Never / 若如初见》· 112.914 BPM</p>
+    <div class="headrow"><h2 id="drop-title">把第 512 帧拆开看</h2><span class="marginal">Drop 1 · 30 fps</span></div>
+    <p class="lede">拖帧看落印，拨开关让配乐晚一帧。画面和拟音固定。</p>
+    <div class="paper bench">
+      <figure class="scene">
+        <svg class="scene-svg" id="scene" viewBox="0 0 320 180" role="img" aria-label="五层合成的落印镜头">
+          <defs>
+            <radialGradient id="warm"><stop stop-color="#655039"/><stop offset=".67" stop-color="#30271e"/><stop offset="1" stop-color="#151412"/></radialGradient>
+            <radialGradient id="halo"><stop stop-color="#e8ca87" stop-opacity=".26"/><stop offset="1" stop-color="#d2ad69" stop-opacity="0"/></radialGradient>
+            <radialGradient id="vignette"><stop offset=".52" stop-color="#0d0d0c" stop-opacity="0"/><stop offset="1" stop-color="#0d0d0c" stop-opacity=".48"/></radialGradient>
+            <pattern id="grain" width="16" height="15" patternUnits="userSpaceOnUse"><path d="M1 2h1m5 7h1m4-6h1m2 11h1" fill="none" stroke="#f4e7c4" stroke-opacity=".22"/></pattern>
+          </defs>
+          <g data-layer="1"><rect width="320" height="180" fill="#171513"/><rect id="ambient" width="320" height="180" fill="url(#warm)"/><path d="M26 132h268M36 137h248" fill="none" stroke="#c7a66e" stroke-opacity=".24"/></g>
+          <g data-layer="2" id="stage-action">
+            <g id="iris" fill="none" stroke="#d8b774"><ellipse rx="58" ry="25"/><ellipse rx="42" ry="34" transform="rotate(-22)"/><path d="M-70 0h140m-70-43v86" stroke-dasharray="2 6"/><circle r="4" fill="#edcf93"/></g>
+            <g id="imprint"><rect x="-58" y="-37" width="116" height="74" rx="2" fill="#a54530" stroke="#d77b52" stroke-width="2"/><rect x="-52" y="-31" width="104" height="62" rx="1" fill="none" stroke="#f2c99a" stroke-width="1.4"/><text y="13" text-anchor="middle" font-family="SimSun,serif" font-size="37" font-weight="700" fill="#f5ddba">落印</text></g>
+            <g id="strokes" fill="none" stroke="#d2b277" stroke-width="1.5" stroke-linecap="round"><path d="M94 86H75l-11-9H43"/><path d="M226 77h19l10-10h23"/><path d="M225 100h23l12 8h18"/></g>
+          </g>
+          <g data-layer="3" fill="#e4cd9f" font-family="SimSun,serif">
+            <path d="M12 25V13h16m264 0h16v12M12 154v12h16m264 0h16v-12" stroke="#d4b780" fill="none"/>
+            <text x="22" y="31" font-size="11" letter-spacing="2">01 · 重拍</text><text x="297" y="30" text-anchor="end" font-size="10">配乐展签</text>
+            <path d="M22 36h43m198 0h35" stroke="#b89d66"/><text x="160" y="156" text-anchor="middle" font-size="14">让一枚印章落在鼓点上</text>
+          </g>
+          <ellipse data-layer="4" id="shine" cx="160" cy="81" rx="103" ry="52" fill="url(#halo)"/>
+          <g data-layer="5"><rect width="320" height="180" fill="url(#grain)"/><rect width="320" height="180" fill="url(#vignette)"/></g>
+        </svg>
+        <figcaption class="layers"><b>五层合成</b>　底光 → 主体 → 固定展签 → 局部光 → 颗粒暗角</figcaption>
+      </figure>
+      <div class="lens">
+        <button class="switch" id="offset" type="button" role="switch" aria-checked="false" aria-label="模拟未校准，令配乐慢约 34 毫秒"><span class="toggle" aria-hidden="true"></span><span id="offset-text">0 采样点 · 已校准</span></button>
+        <svg id="magnifier" viewBox="0 0 122 50" role="img" aria-label="一帧放大对照">
+          <text x="2" y="10" font-size="10">重拍放大 · 每格 1 帧</text>
+          <path d="M31 15v32m31-32v32m31-32v32" stroke="var(--line)" stroke-dasharray="2 2"/><path d="M24 23h93m-93 15h93" stroke="var(--fine)"/>
+          <text x="3" y="26" font-size="10">画</text><text x="3" y="42" font-size="10">音</text>
+          <rect x="58" y="19" width="8" height="8" fill="var(--rust)"/><g id="lens-peak"><path d="m52 38 5 0 5-10 5 13 3-3h6" fill="none" stroke="var(--pine)" stroke-width="2"/></g>
+        </svg>
+      </div>
+      <figure class="score">
+        <svg class="score-svg" id="score" viewBox="0 0 395 143" role="img" aria-label="配乐波形、避让曲线、气声和两条落印拟音，共用一把帧尺">
+          <defs><clipPath id="plot-clip"><rect x="44" y="0" width="344" height="126"/></clipPath></defs>
+          <g id="grid-lines"></g><g id="audio-tracks" clip-path="url(#plot-clip)"></g>
+          <g font-size="11" text-anchor="end"><text x="37" y="39">配乐</text><text x="37" y="61">避让</text><text x="37" y="82">气声</text><text x="37" y="103">落印</text><text x="37" y="122">钟琴</text></g>
+          <g id="beat-mark"><path d="M0 18v28" stroke="var(--pine)" stroke-width="1.7"/><path d="m-3 18 3 4 3-4z" fill="var(--pine)"/></g>
+          <g id="cut-mark"><path d="M0 13v112" stroke="var(--rust)" stroke-width="1.2" stroke-dasharray="3 3"/><text x="0" y="10" font-size="10.5" text-anchor="middle" style="fill:var(--rust)">画面硬切 f512</text></g>
+          <g id="cursor"><path d="M0 16v110" stroke="var(--ink)" stroke-width=".9"/><path d="m-3.7 15 3.7 4.5 3.7-4.5z" fill="var(--ink)"/></g>
+        </svg>
+      </figure>
+      <div class="scrub">
+        <div class="readout"><label for="frame">帧标尺　<b id="frame-label">f 512</b></label><output id="sync-label" for="frame">配乐 f512.00 · 画 f512</output></div>
+        <input type="range" id="frame" min="480" max="536" step="1" value="512" aria-describedby="phase">
+        <div class="steps" role="group" aria-label="跳至关键帧"></div>
+      </div>
+    </div>
+    <p class="phase" id="phase" aria-live="polite"><b id="phase-title"></b>　<span id="phase-note"></span></p>
+    <div class="reader">
+      <label for="craft">双教程与进阶工艺</label>
+      <select id="craft">
+        <option value="tutorials">两条教程各教了什么</option><option value="cuts">五种换幕与视线衔接</option><option value="motion">让动作有重量的四件事</option><option value="layers">五层画面与安全区</option><option value="reading">字幕与节奏的三把尺</option><option value="sound">拟音、避让与母带</option><option value="repeat">逐帧复现与接触表回归</option><option value="sources">进阶工艺与数据出处</option>
+      </select>
+      <p id="craft-note" aria-live="polite"></p>
+    </div>
+  </section>
+</main>
+<script>
+const byId = id => document.getElementById(id);
+const all = selector => Array.from(document.querySelectorAll(selector));
+const svgNS = 'http://www.w3.org/2000/svg';
+function draw(parent, name, attrs, content) {
+  const node = document.createElementNS(svgNS, name);
+  for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);
+  if (content !== undefined) node.textContent = content;
+  parent.append(node);
+  return node;
+}
+const roster = {
+  astra: {badge:'[6.2-Astra·max]', icon:'drafter', short:'视觉主笔', job:'写方案、做分幕动效。', why:'把抽象概念画成小实验。', limit:'成片交独立席位放行。'},
+  sol: {badge:'[6.2-Sol·max]', icon:'mixer', short:'校音与量化', job:'测拍、拟音、渲染、查响度、出接触表。', why:'48 kHz 波形可逐个采样点核对时差。', limit:'英雄镜头的设计归 Astra。'},
+  neon: {badge:'[4-Neon·xhigh]', icon:'screen', short:'原片与原声', job:'看参考、查来源，终审亲看 .mp4 并听原声。', why:'名单中唯一能直接看原片、听原声的席位。', limit:'改过本轮代码就退出独立审片。'},
+  hydrogen: {badge:'[4-Hydrogen·xhigh]', icon:'loupe', short:'静帧与事实', job:'扫接触表、转场中帧、最密字幕，逐屏核对 sources.md。', why:'能批量找出叠字、漂移和错年。', limit:'始终只读，永不写码。'},
+  carbon: {badge:'[4-Carbon·high]', icon:'logic', short:'独立逻辑红队', job:'按需挑战三秒钩子、因果跳步、术语与版权口径。', why:'复杂片、对外片或 Neon 参与策划时，需要另一双眼睛。', limit:'红队只读，兼作 Neon 冷备。'},
+  orch: {badge:'[Orch-Neon·xhigh]', icon:'copies', short:'同构批产', job:'按一个已验样板派生 ≥5 个同构手写目标。', why:'多画幅、字幕和系列片尾能机械验收。', limit:'须 100% 可验，单期英雄镜头归主笔。'},
+  opus: {badge:'[Opus-5.5·high]', icon:'director', short:'A 档 ≥15%', job:'重磅创意拍板，或两轮僵局后审美破局。', why:'预留后仍余 ≥15% 才动用导演席。', limit:'≤60k 原始材料，单轮零工具，严禁写码。'},
+  sonnet: {badge:'[Sonnet-5.5·high]', icon:'editor', short:'B 档 ≥20%', job:'对外终稿的标题、字幕人话润色。', why:'预留后仍余 ≥20% 才动用终润席。', limit:'≤60k 单轮零工具，水位未知时关闭自动派单。'}
+};
+const narrow = matchMedia('(max-width: 560px)');
+let mode = 'B';
+let floorLayout;
+function wall(parent, x, y, w, h, name, note) {
+  const right = x + w, base = y + h;
+  const door = x + w * .72;
+  draw(parent, 'path', {class:'wall', d:`M${door} ${base}H${x}V${y}H${right}V${base}H${door+13}`});
+  draw(parent, 'path', {class:'millwork', d:`M${door} ${base}v-13a13 13 0 0 1 13 13M${x+3} ${y+8}v-5h9M${right-3} ${base-9}v6h-8`});
+  draw(parent, 'text', {class:'room-name', x:x+9, y:y+16}, name);
+  if (note) draw(parent, 'text', {class:'room-note', x:x+9, y:y+30}, note);
+}
+function drawFloor() {
+  const small = narrow.matches;
+  const rooms = byId('rooms');
+  rooms.replaceChildren();
+  const positions = small ? {
+    astra:[54,56], sol:[54,120], neon:[169,56], hydrogen:[292,56],
+    carbon:[169,120], orch:[292,120], opus:[176,191], sonnet:[295,191]
+  } : {
+    astra:[86,62], sol:[86,144], neon:[265,62], hydrogen:[418,62],
+    carbon:[265,144], orch:[418,144], opus:[592,61], sonnet:[592,139]
+  };
+  floorLayout = {positions, bus:small ? 34 : 38, west:small ? 8 : 14, east:small ? 122 : 194};
+  byId('floor').setAttribute('viewBox', small ? '0 0 352 235' : '0 0 684 212');
+  wall(rooms, 2, 1, small ? 105 : 170, small ? 159 : 202, 'Codex 充裕池', small ? '' : '创意与工程');
+  wall(rooms, small ? 115 : 184, 1, small ? 235 : 312, small ? 159 : 202, 'Google 5h 充裕池', small ? '' : '独立验片与批产');
+  if (small) wall(rooms, 2, 170, 348, 63, '3p 稀缺保险箱', 'Anthropic · 日常 0%');
+  else wall(rooms, 508, 1, 174, 202, '3p 稀缺保险箱', 'Anthropic · 日常 0% 消耗');
+  const dial = draw(rooms,'g',{transform:small?'translate(116 205)':'translate(667 17)',stroke:'var(--gold)',fill:'none'});
+  draw(dial,'circle',{r:7.5}); draw(dial,'circle',{r:2});
+  draw(dial,'path',{d:'M0-2v-4m1.7 7 3.5 2m-7 0-3.5 2', 'stroke-linecap':'round'});
+  const gx = small ? 11 : 538, gy = small ? 209 : 188, gw = small ? 89 : 115;
+  const ruler = draw(rooms, 'g', {});
+  draw(ruler, 'title', {}, '保险刻度从 0% 到 20%，10% 是硬底仓，15% 与 20% 是两档启用线。');
+  draw(ruler, 'path', {d:`M${gx} ${gy}h${gw}`,stroke:'var(--line)'});
+  draw(ruler, 'path', {d:`M${gx} ${gy}h${gw/2}`,stroke:'var(--rust)','stroke-width':3});
+  for (const mark of [0,.5,.75,1]) draw(ruler, 'path', {d:`M${gx+gw*mark} ${gy-3}v6`, stroke:'var(--sub)'});
+  draw(ruler, 'text', {class:'room-note',x:gx,y:gy+12}, '10% 硬底仓');
+  for (const [id, [x,y]] of Object.entries(positions)) {
+    byId('seat-'+id).setAttribute('transform', `translate(${x} ${y})`);
+    const hit = byId('seat-'+id).querySelector('.hit');
+    const width = small ? (['astra','sol'].includes(id) ? 98 : 109) : 132;
+    hit.setAttribute('x', -width/2); hit.setAttribute('width', width);
+  }
+  drawWires();
+}
+function drawWires() {
+  const {positions, bus, west, east} = floorLayout;
+  const lead = mode === 'B' ? 'astra' : 'neon';
+  const [sx,sy] = positions[lead];
+  const wires = byId('wires');
+  wires.replaceChildren();
+  const stops = mode === 'B' ? ['neon','hydrogen','sol','carbon'] : ['astra','hydrogen','sol','carbon'];
+  for (const dest of stops) {
+    const [x,y] = positions[dest];
+    const via = dest === 'sol' ? west : east;
+    const path = y === sy ? `H${x}V${y-18}` : `H${via}V${y}H${x-20}`;
+    const optional = dest === 'carbon' || (mode === 'B' && dest === 'sol');
+    draw(wires, 'path', {class:'wire'+(optional?' optional':''), 'data-from':lead, 'data-to':dest,
+      d:`M${sx} ${sy-17}V${bus}${path}`, 'marker-end':'url(#arrow)'});
+  }
+  for (const [id, person] of Object.entries(roster)) {
+    const seat = byId('seat-'+id);
+    seat.dataset.lead = String(lead === id);
+    seat.querySelector('.seat-job').textContent = lead === id ? '主控 · '+(id === 'astra'?'主笔':'看片') : person.short;
+  }
+}
+function chooseSeat(id) {
+  const person = roster[id];
+  document.querySelector('.atlas details').open = false;
+  for (const seat of all('.seat')) seat.setAttribute('aria-pressed', String(seat.dataset.seat === id));
+  byId('plaque').dataset.seat = id;
+  byId('seat-title').textContent = person.badge;
+  for (const field of ['job','why','limit']) byId(field).textContent = person[field];
+}
+for (const [id, person] of Object.entries(roster)) {
+  const seat = draw(byId('seats'),'g',{id:'seat-'+id,class:'seat',role:'button',tabindex:'0','data-seat':id,
+    'aria-label':person.badge+' · '+person.short, 'aria-controls':'plaque'});
+  draw(seat,'rect',{class:'hit',y:-18,height:57,rx:3});
+  draw(seat,'ellipse',{class:'lead-ring',rx:21,ry:16});
+  draw(seat,'use',{class:'instrument',href:'#'+person.icon});
+  draw(seat,'text',{class:'seat-name',y:24,'text-anchor':'middle'},person.badge.slice(1,-1));
+  draw(seat,'text',{class:'seat-job',y:37,'text-anchor':'middle'},person.short);
+  seat.addEventListener('click', () => chooseSeat(id));
+  seat.addEventListener('keydown', event => {
+    if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); chooseSeat(id); }
+  });
+}
+function chooseMode(value) {
+  mode = value;
+  for (const button of all('button[data-mode]')) button.setAttribute('aria-pressed', String(button.dataset.mode === mode));
+  byId('floor').dataset.mode = mode;
+  drawWires();
+  chooseSeat(mode === 'B' ? 'astra' : 'neon');
+  byId('route-note').innerHTML = mode === 'B'
+    ? '<b>红圈主控 · 虚线按需</b>　Astra 或 Sol 先量化，随后 Hydrogen 看静帧，Neon 看片听声。'
+    : '<b>红圈主控 · 虚线按需</b>　Neon 派 Astra 做画面、Sol 做声音，亲审原片后交全新 Astra 精修。';
+}
+for (const button of all('button[data-mode]')) button.addEventListener('click', () => chooseMode(button.dataset.mode));
+drawFloor();
+chooseMode('B');
+narrow.addEventListener('change', drawFloor);
+function showRule() {
+  const index = byId('dispatch-rule').selectedIndex;
+  all('.dispatch li').forEach((row,i) => { row.hidden = i!==index; });
+}
+byId('dispatch-rule').addEventListener('change',showRule);
+showRule();
+
+// These are injected examples. The year check uses the project's source entry S03.
+const faults = {
+  delay:[1, 'Track 1 · Sol 量波形', 'f512（17.067 秒）已落印，配乐拖到约 f513.02。', '用 48 kHz 波形互相关校时，复测偏移为 0 采样点。'],
+  ghost:[2, 'Track 2 · Hydrogen 看中间帧', 'f256（8.53 秒）停在翻页正中，新旧两行字同时透出来。', '改用实纸遮蔽或裁剪路径，重抽同一帧，看旧字是否已完全遮住。'],
+  mask:[3, 'Track 3 · Neon 听原片', 'f512（17.07 秒）鼓点清楚，落印的低音和钟琴的起音却听不出来。', '让配乐在落点平滑下压 2–4 dB，再用原声重听两层拟音。'],
+  year:[2, 'Track 2 · Hydrogen 对来源', 'f576（19.20 秒）注入错误年份 2025，项目 sources.md 的 S03 记为 2026。', '将滚轮终值改回 2026，重抽定格帧，逐字对照 S03。'],
+  leap:[4, 'Track 4 · Carbon 挑因果', 'f96（3.20 秒）字幕已说“条件概率”，观众还没看到样本怎样分组。', '先画出分组和分母的变化，再给术语，请独立审稿人复述因果。'],
+  retry:[5, '门禁 5 · 同一幕最多返工两轮', 'f512–536（17.07–17.87 秒）的落印连改两轮，第三次仍看不出它代表什么。', '停调动效，重审分镜和道具的含义。对外重磅片且水位达标时可请 Opus 单轮破局。']
+};
+function injectFault(key) {
+  const [track, gate, finding, repair] = faults[key];
+  for (const item of all('[data-track]')) {
+    const lit = Number(item.dataset.track) === track;
+    item.dataset.lit = String(lit);
+    if (lit) item.setAttribute('aria-current','true'); else item.removeAttribute('aria-current');
+  }
+  for (const button of all('button[data-fault]')) button.setAttribute('aria-pressed',String(button.dataset.fault === key));
+  byId('verdict').dataset.fault = key;
+  byId('gate').textContent = gate;
+  byId('finding').textContent = finding;
+  byId('repair').textContent = '修法　'+repair;
+}
+for (const button of all('button[data-fault]')) button.addEventListener('click', () => injectFault(button.dataset.fault));
+injectFault('delay');
+
+// RMS envelopes from the local music and foley, resampled at 48 kHz, 400 samples/bin
+// (one quarter-frame at 30 fps). Each displayed lane is normalized independently.
+const envelopes = {
+  bgm:'XVsqTUs8SEk9UEo9YWtBRVlHSDpSP0VPLkFIJTRFMilMTC1APSpISzA6RC05Uig5RjU5TSgqSjA1STU5REAoRjgwPjovOzsxNT42KkksND86KT04LTktMjE1Jzk1KjE0JSswKy0xKiM4BQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEjeq//xObU1Ou+iVU5ecby6cbl2X17d4pxe62UnLXAiay2l7G2dXF2L049UGuGiMDahsbPYqVrOilGU5ddrcaRvbBwe1hKRGVxuIjF4G+3t2NARllweKHRqKnMhnODVDhji+Hb8rH3',
+  wind:'AQMGDBAXKDZAUVtkfpCysNHe2P8=',
+  stamp:'6v/ssohycVhBNDMqIRkWFBENCgkIBwUEBAMCAgICAQEBAQEAAAAA',
+  chime:'2v/x6NrUyMG5sKmfnJOOh4J8dnNtamNhXFhVUU5KSERCPzw6NzYzMS8tKykoJiUjIiAfHhwcGhkYFxYVFBMTEhEQEA8PDg0NDAwLCwoKCgkJCAgICAcHBwYGBgYFBQUE'
+};
+const fps = 30, drop = 512;
+const delayFrames = 1505 / 44100 * fps; // Original M4A start_pts / time base.
+const xAt = frame => 44 + (frame - 480) * 344 / 56;
+const shift = (id, x, y=0) => byId(id).setAttribute('transform', `translate(${x} ${y})`);
+function waveform(id, start, center, amplitude, color, title) {
+  const raw = Array.from(atob(envelopes[id]), sample => sample.charCodeAt(0)/255);
+  const edge = direction => raw.map((v,i) => [
+    xAt(start+(i+.5)/4).toFixed(2), (center+direction*amplitude*v).toFixed(2)
+  ].join(','));
+  const first = xAt(start)+','+center, last = xAt(start+raw.length/4)+','+center;
+  const path = draw(byId('audio-tracks'),'path',{id:'wave-'+id,fill:color,
+    d:'M'+first+' L'+edge(-1).join(' ')+' '+last+' '+edge(1).reverse().join(' ')+' Z'});
+  draw(path,'title',{},title);
+}
+for (const f of [480,498,512,529,536]) {
+  const x = xAt(f);
+  draw(byId('grid-lines'),'path',{d:`M${x} 19v107`,stroke:'var(--fine)','stroke-dasharray':'2 4'});
+  draw(byId('grid-lines'),'text',{x,y:139,'text-anchor':f===480?'start':f===536?'end':'middle','font-size':10.5},String(f));
+}
+for (const y of [35,55,78,99,118]) draw(byId('grid-lines'),'path',{d:`M44 ${y}h344`,stroke:'var(--fine)','stroke-width':.9});
+waveform('bgm',478,35,12,'var(--pine)','bgm-02 实际素材波形，各轨独立归一。切点基于节拍文件。');
+const duck = draw(byId('audio-tracks'),'path',{fill:'none',stroke:'var(--gold)','stroke-width':2,
+  d:`M44 53H${xAt(507)}C${xAt(509)} 53 ${xAt(509)} 63 ${xAt(512)} 63H${xAt(514)}C${xAt(517)} 63 ${xAt(518)} 53 ${xAt(521)} 53H388`});
+draw(duck,'title',{},'Ducking 示范包络，落印附近下压 3 dB，再回到原音量。');
+draw(byId('audio-tracks'),'text',{x:xAt(521),y:68,'font-size':10,style:'fill:var(--gold)'},'−3 dB');
+waveform('wind',507,78,7,'var(--gold)','whoosh_soft 的前 5 帧在切前起音，切点让给两声落印。');
+waveform('stamp',512,99,8,'var(--rust)','stamp_thud · 低频落印');
+waveform('chime',512,118,7,'var(--pine)','glockenspiel_chime · 高音钟琴');
+for (const [y,name] of [[75,'whoosh_soft · f507'],[96,'stamp_thud'],[115,'glockenspiel_chime']]) {
+  draw(byId('audio-tracks'),'text',{x:49,y,'font-size':9.8},name);
+}
+shift('cut-mark',xAt(drop));
+let uncalibrated = false;
+function setOffset(value) {
+  uncalibrated = value;
+  const late = value ? delayFrames : 0;
+  shift('wave-bgm', xAt(drop+late)-xAt(drop));
+  shift('beat-mark', xAt(drop+late));
+  shift('lens-peak', late*31);
+  byId('offset').setAttribute('aria-checked',String(value));
+  byId('offset-text').textContent = value ? '未校准 · 慢 34 ms' : '0 采样点 · 已校准';
+  byId('sync-label').textContent = '音 f'+(drop+late).toFixed(2)+' · 画 f512';
+  byId('magnifier').setAttribute('aria-label',value?'放大一帧，配乐重拍落在画面右侧约一格':'放大一帧，配乐重拍与画面切点上下对齐');
+}
+byId('offset').addEventListener('click', () => setOffset(!uncalibrated));
+setOffset(false);
+
+const moments = [
+  [480,'同一处焦点','主道具停在展台中央，下一幕也从同一处接起视线。'],
+  [492,'抽真空','离重拍约 0.67 秒，底光收暗，道具逐渐聚成一点。'],
+  [507,'气声先行','whoosh_soft 从此处起音，比画面早 5 帧，约 0.167 秒。'],
+  [510,'先缩再落','落印前 2 帧反向蓄力，让接下来的动作显出重量。'],
+  [512,'重拍落印','低音配钟琴，配乐压低 3 dB，镜头微震 3 帧。'],
+  [515,'震后站稳','固定展签守在原处，舞台的微震结束。'],
+  [516,'错峰展开','三笔从 f516、f520、f524 依次画出，每笔相隔 4 帧。'],
+  [536,'展开到位','三笔已经落定，视线从印章顺着线条走向下一处。']
+];
+const clamp = t => Math.max(0,Math.min(1,t));
+const eased = t => { const n = clamp(t); return n*n*(3-2*n); };
+const pens = Array.from(byId('strokes').children, node => {
+  const length = node.getTotalLength();
+  node.setAttribute('stroke-dasharray',String(length));
+  return {node,length};
+});
+function showFrame(value) {
+  const f = Number(value), age = f-drop;
+  const vacuum = eased((f-492)/19);
+  const before = age < 0;
+  byId('frame').value = String(f);
+  byId('frame-label').textContent = 'f '+f;
+  byId('scene').dataset.frame = String(f);
+  byId('iris').setAttribute('display',before?'inline':'none');
+  byId('imprint').setAttribute('display',before?'none':'inline');
+  byId('ambient').setAttribute('opacity',before ? .98-.81*vacuum : .88);
+  byId('shine').setAttribute('opacity',before ? .42-.3*vacuum : .46*Math.exp(-age*.16)+.12);
+  const contraction = f>=510 && before ? .82 : 1;
+  const irisSize = (1.04+.025*Math.cos((f-480)*.19)-.91*vacuum)*contraction;
+  byId('iris').setAttribute('transform',`translate(160 81) scale(${irisSize}) rotate(${(f-480)*1.15})`);
+  const shake = [2,-2,1][age] || 0;
+  shift('stage-action',shake,-shake*.5);
+  const settle = before ? 1 : 1+.07*Math.exp(-age*.47)*Math.cos(age*.95);
+  byId('imprint').setAttribute('transform',`translate(160 81) rotate(-6) scale(${settle})`);
+  pens.forEach(({node,length},index) => {
+    const progress = eased((f-(516+index*4)+1)/7);
+    node.setAttribute('display',progress>0?'inline':'none');
+    node.setAttribute('stroke-dashoffset',length*(1-progress));
+  });
+  const [,title,note] = moments.filter(([at]) => f>=at).at(-1);
+  byId('phase-title').textContent = title;
+  byId('phase-note').textContent = note;
+  byId('frame').setAttribute('aria-valuetext',`第 ${f} 帧，${(f/fps).toFixed(3)} 秒，${title}`);
+  byId('scene').setAttribute('aria-label',`五层合成镜头，第 ${f} 帧，${title}`);
+  shift('cursor',xAt(f));
+  for (const btn of all('[data-step]')) btn.setAttribute('aria-pressed',String(Number(btn.dataset.step)===f));
+}
+for (const [f,title] of moments.filter(([f]) => f!==515)) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.dataset.step = String(f);
+  button.textContent = String(f);
+  button.setAttribute('aria-label',`跳至第 ${f} 帧 · ${title}`);
+  button.title = title;
+  button.addEventListener('click', () => showFrame(f));
+  document.querySelector('.steps').append(button);
+}
+byId('frame').addEventListener('input',event => showFrame(event.target.value));
+showFrame(drop);
+
+const notes = {
+  tutorials:'小冯不意why《Vibe 知识大赏保姆级教程》先定规格、测拍、配拟音，10 秒试片经用户确认再逐幕做。Iwanau《运气的形状》固定四角展签，一幕做一个实验。',
+  cuts:'按语义选实纸翻页、同形变形、粒子重组、空间推拉或 Drop 硬切。Eye-Trace 让新焦点接住旧位置，Match Cut 让同一形状变成下一幕，J-Cut 让气声提前 4–6 帧。',
+  motion:'用弹簧或缓动控制速度。重物先反向蓄力 1–3 帧，同组物件相隔 3–4 帧，配合缩放、位移与透明度。线条用 strokeDashoffset 逐笔长出，展签保持稳定。',
+  layers:'暖底跨幕连续，主道具占宽 ≥35%，四角展签固定，局部加光，颗粒和暗角收尾。横屏四边 ≥72px，底部 22–25% 留给 ≥40px 的字幕。竖屏另留右 140px、底 340px。',
+  reading:'画面踩小节首拍，主事件允许早 ≤1 帧。字幕每条 ≤15 字，停留取 3 秒与“字数 × 0.22＋1 秒”的较大值，错开转场。铺垫每 1–2 秒推进一次，持续静止最多 3 秒。',
+  sound:'翻页用 flip_tick，落子用 wood_tap，爬阶用 kalimba_1→6。高潮叠低频 stamp_thud 和钟琴 glockenspiel_chime，同帧最多两声，配乐避让 2–4 dB。母带 −14 ±1.5 LUFS，真峰值 ≤−1.0 dBTP。',
+  repeat:'默认 1920×1080、30 fps、无配音。每幕独立，timeline.ts 锁帧，useCurrentFrame() 驱动确定性动画。用带帧号的四列接触表重看首帧、主事件、转场中帧与最密字幕，再听看原片。',
+  sources:'Remotion 官方 skills 讲逐帧工程，claude-remotion-skill 讲五层合成与接触表，remotion-code-motion-explainer 讲连续空间。各轨取本地波形并单独归一。f512 来自节拍表，容器起点为 34.127 ms。'
+};
+function readCraft() { byId('craft-note').textContent = notes[byId('craft').value]; }
+byId('craft').addEventListener('change',readCraft);
+readCraft();
+</script>
+</body>
+</html>

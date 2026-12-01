@@ -1,0 +1,545 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>知识短片开拍手册 · 视频制作项目</title>
+  <style>
+    :root {
+      --ink: var(--foreground, #302b23);
+      --sub: color-mix(in srgb, var(--muted-foreground, #6c6254) 74%, var(--foreground, #302b23));
+      --rule: color-mix(in srgb, var(--border, #cfc1a9) 72%, var(--foreground, #302b23) 28%);
+      --thin: var(--border, #d7cbb8);
+      --editor: color-mix(in srgb, #b8623e 66%, var(--foreground, #31251d));
+      --soft: color-mix(in srgb, var(--muted, #ded1b7) 28%, var(--card, #fcf8ed));
+      --hold: color-mix(in srgb, var(--destructive, #ad4332) 68%, var(--foreground, #332016));
+      --go: color-mix(in srgb, var(--success, #48775c) 65%, var(--foreground, #193a27));
+      --focus: var(--ring, var(--primary, #80501f));
+      --serif: "STZhongsong", "Songti SC", "Noto Serif CJK SC", "SimSun", "STIX Two Text", Georgia, serif;
+      --sans: var(--font-sans, system-ui), "Microsoft YaHei", "PingFang SC", sans-serif;
+      --mono: var(--font-mono, "Cascadia Mono"), Consolas, "Liberation Mono", monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { margin: 0; }
+    body { color: var(--ink); font: 15px/1.55 var(--sans); }
+    main { max-width: 760px; margin-inline: auto; }
+    h1, h2, p, figure { margin: 0; }
+    h1, h2 { font-family: var(--serif); font-weight: 700; }
+    h1 { font-size: clamp(32px, 6.6vw, 49px); line-height: 1.18; letter-spacing: -.055em; }
+    h2 { font-size: clamp(24px, 4vw, 30px); line-height: 1.3; letter-spacing: -.035em; }
+    button, summary { -webkit-tap-highlight-color: transparent; }
+    button { font: inherit; color: inherit; cursor: pointer; }
+    button:focus-visible, summary:focus-visible, [role="tabpanel"]:focus-visible {
+      outline: 2px solid var(--focus); outline-offset: 2px;
+    }
+    code { font: .92em/1.45 var(--mono); overflow-wrap: anywhere; }
+    [hidden] { display: none !important; }
+    .mast { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-block: 12px 24px; }
+    .mast p { color: var(--editor); font-size: 13px; font-weight: 650; letter-spacing: .13em; margin-bottom: 6px; }
+    .mast svg { width: clamp(55px, 12%, 88px); height: auto; flex: none; color: var(--ink); }
+    .hint { margin: 4px 0 12px; color: var(--sub); font-size: 14px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 7px; }
+    .chip {
+      display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-height: 36px;
+      padding: 4px 10px; border: 1px solid var(--thin); border-radius: 999px;
+      background: var(--soft); font-size: 15px; font-weight: 600;
+    }
+    .chip .index { font-family: var(--serif); font-size: 15px; font-weight: 400; }
+    .chip[aria-pressed="false"] {
+      color: var(--hold); border-color: color-mix(in srgb, var(--hold) 62%, transparent);
+      background: color-mix(in srgb, var(--hold) 8%, transparent);
+    }
+    .chip .mark { width: 9px; height: 9px; display: inline-grid; place-items: center; }
+    .chip[aria-pressed="false"] .mark::after { content: ""; width: 7px; height: 2px; background: currentColor; }
+    .chip[aria-pressed="true"] .mark::after {
+      content: ""; width: 8px; height: 5px; border-left: 1.7px solid var(--go); border-bottom: 1.7px solid var(--go);
+      transform: translateY(-1px) rotate(-45deg);
+    }
+    .chip:hover, .quiet-button:hover, summary:hover { text-decoration: underline; text-underline-offset: 3px; }
+    .requirement { display: flex; align-items: baseline; gap: 8px; margin: 11px 0 12px; color: var(--sub); font-size: 14px; }
+    .requirement::before { content: "↳"; color: var(--editor); flex: none; font: 18px/1 var(--mono); }
+    .requirement b { color: var(--ink); }
+    .gate-output {
+      --signal: var(--hold); display: flex; align-items: baseline; flex-wrap: wrap; gap: 3px 13px;
+      border-block-start: 3px solid var(--signal); border-block-end: 1px solid var(--thin); padding-block: 7px 8px;
+    }
+    .gate-output[data-open="true"] { --signal: var(--go); }
+    .gate-output strong { color: var(--signal); font-size: 15px; font-weight: 700; white-space: nowrap; }
+    .fraction { font: 700 25px/1.25 Georgia, "STIX Two Text", serif; font-variant-numeric: tabular-nums; }
+    #gate-message { color: var(--signal); font-size: 14px; }
+    .actions { display: flex; gap: 18px; flex-wrap: wrap; margin-block-start: 2px; }
+    .quiet-button, summary { color: var(--sub); font-size: 13px; font-weight: 550; }
+    .quiet-button { border: 0; background: transparent; padding: 6px 0; }
+    .action-sign { color: color-mix(in srgb, var(--editor) 75%, var(--warning, #a77239)); margin-inline-end: 5px; font-family: var(--mono); }
+    .layout-section, .director { margin-block-start: 23px; }
+    .diagram-defs { position: absolute; width: 0; height: 0; pointer-events: none; }
+    .map { display: block; margin-top: 9px; width: 100%; height: auto; }
+    .map-mobile { display: none; }
+    .map text { font-family: var(--sans); }
+    .map-heading { fill: var(--ink); font-size: 16px; font-weight: 680; }
+    .map-note { fill: var(--sub); font-size: 14px; }
+    .map-path { fill: var(--ink); font: 12.5px var(--mono); }
+    .book-title { fill: #342b1f; font: 600 12px var(--mono); }
+    .book-job { fill: #573b2a; font-size: 14px; font-weight: 650; }
+    .join { fill: none; stroke: var(--editor); stroke-width: 1.8; stroke-linecap: round; }
+    .lineage { border-block-end: 1px solid var(--thin); }
+    summary { width: fit-content; cursor: pointer; padding-block: 5px 7px; }
+    summary::marker { color: var(--editor); }
+    .lineage p { margin-bottom: 7px; color: var(--sub); font-size: 13px; }
+    .lineage b { color: var(--ink); }
+    .steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 12px 0 10px; }
+    .step {
+      display: flex; align-items: baseline; flex-wrap: wrap; gap: 1px 7px; min-width: 0; min-height: 42px;
+      border: 0; border-block-start: 2px solid var(--thin); padding: 6px 2px 4px 0;
+      text-align: left; background: transparent; font-size: 15px; font-weight: 600;
+    }
+    .step .num { font: 600 16px/1.25 var(--mono); color: var(--sub); }
+    .step[aria-selected="true"] { color: var(--editor); border-color: var(--editor); }
+    .step[aria-selected="true"] .num { color: inherit; }
+    .step:hover { background: color-mix(in srgb, var(--accent, #d6b481) 16%, transparent); }
+    .panel { min-width: 0; }
+    .stage {
+      display: block; width: 100%; height: auto; aspect-ratio: 16 / 9;
+      border-radius: var(--radius, 5px); font-family: var(--sans);
+    }
+    .stage .frame-label { fill: #ddcaaa; font-size: 18px; }
+    .stage .plate-label { fill: #dfc598; font-size: 22px; }
+    .stage .micro { fill: #d0bfa5; font-size: 17px; }
+    .stage .technical { font-family: var(--mono); }
+    .stage .subline { fill: #f4e8d1; font: 700 33px var(--serif); letter-spacing: 1px; }
+    .stage .fine { fill: none; stroke: #b69765; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .stage .specimen { fill: none; stroke: #e8cb8e; stroke-width: 2.75; stroke-linecap: round; stroke-linejoin: round; }
+    figcaption { padding-block: 10px 12px; font-size: 15px; line-height: 1.6; color: var(--sub); }
+    figcaption code { color: var(--ink); }
+    @media (max-width: 560px) {
+      .mast { padding-block: 8px 19px; }
+      .chips { gap: 6px; }
+      .chip { min-height: 35px; padding-inline: 9px; }
+      .map-wide { display: none; }
+      .map-mobile { display: block; max-width: 430px; margin-inline: auto; }
+      .step { display: grid; align-content: start; gap: 2px; font-size: 13px; line-height: 1.35; }
+      .step .num { font-size: 14px; }
+      .steps { margin-block: 10px 8px; }
+      .layout-section, .director { margin-block-start: 20px; }
+    }
+    @media (max-width: 345px) {
+      .mast svg { display: none; }
+      .step { font-size: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="mast">
+      <div><p>视频制作项目 ／ 导演手册</p><h1>知识短片，怎么开拍？</h1></div>
+      <svg viewBox="0 0 92 73" width="92" height="73" aria-hidden="true">
+        <g transform="rotate(-7 46 40)" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
+          <path d="M10 32h69v32H10z" fill="#e8d3a8"/>
+          <path d="M10 31 7 23 73 7l3 9Z" fill="#efe1c3"/>
+          <path d="m15 21 8-2-4 10-8 2zm20-5 8-2-4 10-8 2zm20-5 8-2-4 10-8 2z" fill="#a7543a" stroke="none"/>
+          <path d="M10 32h69v8H10z" fill="#4d4233"/><path d="m19 33-5 6m23-6-5 6m23-6-5 6m23-6-5 6" stroke="#e7d5ad" stroke-width="5"/>
+          <circle cx="12" cy="28" r="2.3" fill="#ddc184"/><path d="M16 50h56m-55 7h22m9 0h23" fill="none" stroke="#8e7454"/>
+        </g>
+      </svg>
+    </header>
+    <section aria-labelledby="gate-heading">
+      <h2 id="gate-heading">开拍前，点齐七项</h2>
+      <p class="hint">点筹码看要求、切换状态。可以在这里试一遍开拍门禁。</p>
+      <div class="chips" role="group" aria-label="七项开拍确认">
+        <button type="button" class="chip" data-short="选题" aria-label="选题与核心问题" aria-pressed="false" aria-describedby="rule-1"><span class="index" aria-hidden="true">①</span>选题<span class="mark" aria-hidden="true"></span></button>
+        <button type="button" class="chip" data-short="素材" aria-label="知识素材 / 分镜线索" aria-pressed="false" aria-describedby="rule-2"><span class="index" aria-hidden="true">②</span>素材<span class="mark" aria-hidden="true"></span></button>
+        <button type="button" class="chip" data-short="规格" aria-label="视频规格与比例" aria-pressed="true" aria-describedby="rule-3"><span class="index" aria-hidden="true">③</span>规格<span class="mark" aria-hidden="true"></span></button>
+        <button type="button" class="chip" data-short="配乐" aria-label="配乐 BGM 选择" aria-pressed="true" aria-describedby="rule-4"><span class="index" aria-hidden="true">④</span>配乐<span class="mark" aria-hidden="true"></span></button>
+        <button type="button" class="chip" data-short="声音" aria-label="声音与音效音色" aria-pressed="true" aria-describedby="rule-5"><span class="index" aria-hidden="true">⑤</span>声音<span class="mark" aria-hidden="true"></span></button>
+        <button type="button" class="chip" data-short="视觉" aria-label="视觉风格与首尾意象" aria-pressed="true" aria-describedby="rule-6"><span class="index" aria-hidden="true">⑥</span>视觉<span class="mark" aria-hidden="true"></span></button>
+        <button type="button" class="chip" data-short="试片" aria-label="试片节奏与归档期号" aria-pressed="true" aria-describedby="rule-7"><span class="index" aria-hidden="true">⑦</span>试片<span class="mark" aria-hidden="true"></span></button>
+      </div>
+      <div class="requirement">
+        <p id="rule-1"><b>选题与核心问题</b>　先给题目和核心问题。前 3 秒能让人猜吗？哪件道具贯穿？后半段怎样反转？</p>
+        <p id="rule-2" hidden><b>知识素材 / 分镜线索</b>　给一段文案、一个案例或几条线索。也可以授权 AI 先联网查证、拟分镜，再由你拍板。</p>
+        <p id="rule-3" hidden><b>视频规格与比例</b>　默认用 Remotion 做 1920×1080、30fps 的 16:9 横屏短片，时长 90–150 秒。</p>
+        <p id="rule-4" hidden><b>配乐 BGM 选择</b>　三首选一首。默认《We Never / 若如初见》算法小曲，备选是 864★ Vibe 开源曲或三段 Drop 算法小曲。</p>
+        <p id="rule-5" hidden><b>声音与音效音色</b>　默认用电影感中文字幕，不配音。11 个代码合成的短音可选拇指琴、钟琴、印章、木叩、翻页等音色。</p>
+        <p id="rule-6" hidden><b>视觉风格与首尾意象</b>　默认黑金古典博物风，四角展签固定，同一意象首尾呼应。也可选星空、蓝图、档案或水墨。</p>
+        <p id="rule-7" hidden><b>试片节奏与归档期号</b>　先验收片头 10 秒，再分段做，哪段不好就重做哪段。每期归档到 <code>episodes/&lt;ep-slug&gt;/</code>。</p>
+      </div>
+      <div class="gate-output" id="gate-output" data-open="false" role="status" aria-live="polite" aria-atomic="true">
+        <strong><span class="fraction" id="gate-count">5/7</span> 已配齐</strong>
+        <span id="gate-message">还缺选题、素材，补齐再写代码。</span>
+      </div>
+      <div class="actions">
+        <button type="button" class="quiet-button" id="restore"><span class="action-sign" aria-hidden="true">↺</span>恢复今天真实状态</button>
+        <button type="button" class="quiet-button" id="fill"><span class="action-sign" aria-hidden="true">↗</span>点满试看解锁</button>
+      </div>
+    </section>
+    <section class="layout-section" aria-labelledby="map-heading">
+      <h2 id="map-heading">两本手册，一间片场</h2>
+      <svg class="diagram-defs" width="0" height="0" aria-hidden="true" focusable="false">
+        <defs>
+          <pattern id="desk-hatch" width="6" height="6" patternUnits="userSpaceOnUse">
+            <path d="m-1 1 2-2m0 6 5-5m0 6 2-2" fill="none" stroke="#96774e" stroke-width=".8"/>
+          </pattern>
+          <g id="manuals">
+            <text class="map-heading" x="2" y="17">全局双技能</text>
+            <g stroke="#69543c" stroke-width="1.4" stroke-linejoin="round">
+              <path d="M3 88 21 72h201l-16 16z" fill="#d3b889"/>
+              <path d="M3 88h203v38H9q-6 0-6-6z" fill="#ebdfc5"/>
+              <path d="m206 88 16-16v38l-16 16z" fill="#c4aa80"/>
+              <path d="m209 90 10-10m-10 15 10-10m-10 15 10-10m-10 15 10-10m-10 15 10-10" stroke="#8f7758" stroke-width=".8"/>
+              <path d="M12 87v36" stroke="#ad9471"/>
+              <path d="m16 40 17-14h195l-15 14z" fill="#efdbb3"/>
+              <path d="M16 40h197v37H22q-6 0-6-6z" fill="#e4c58e"/>
+              <path d="m213 40 15-14v36l-15 15z" fill="url(#desk-hatch)"/>
+              <path d="M24 42v32" stroke="#9a743e"/>
+              <path d="m180 27-7 6 3 2-1 7 7-5 2 3 8-13" fill="#a75940" stroke="#875039"/>
+            </g>
+            <text class="book-title" x="32" y="54">vibe-knowledge-video v2.1</text>
+            <text class="book-job" x="32" y="71">选题、查证、开拍把关</text>
+            <text class="book-title" x="20" y="102">remotion-best-practices</text>
+            <text class="book-job" x="20" y="119">Remotion 官方代码规范</text>
+          </g>
+          <g id="reel-small" stroke="#5e4b34" stroke-width="1.1">
+            <circle r="10" fill="#e6c895"/><circle r="2" fill="#6f5a3d"/>
+            <g fill="#6f5a3d" stroke="none"><circle cy="-5.4" r="1.9"/><circle cx="4.8" cy="2.7" r="1.9"/><circle cx="-4.8" cy="2.7" r="1.9"/></g>
+          </g>
+          <g id="bench">
+            <text class="map-heading" x="2" y="17">桌面 · 视频制作项目/</text>
+            <g stroke="#766044" stroke-width="1.2" stroke-linejoin="round">
+              <path d="M2 99 18 87h332l-13 12z" fill="#eee1c5"/>
+              <path d="M2 99h335v7H2z" fill="#cfb88e"/><path d="m337 99 13-12v7l-13 12z" fill="#ae916a"/>
+              <path d="M12 101h316" stroke="#897452" stroke-width=".7"/>
+            </g>
+            <g transform="translate(42 62)" stroke="#5f4b34" stroke-width="1.5" stroke-linejoin="round">
+              <path d="m-3 7-12 30m13-30 17 30m-15-28-2 28" fill="none" stroke-width="2.4"/>
+              <rect x="-20" y="-8" width="35" height="22" rx="3" fill="#c2a274"/>
+              <path d="m15-4 12-6V9L15 3z" fill="#68563e"/><path d="M-26-5h6v8h-6z" fill="#b79969"/>
+              <use href="#reel-small" x="-12" y="-16"/><use href="#reel-small" x="7" y="-17"/>
+              <rect x="-15" y="-3" width="11" height="9" rx="1.5" fill="#e8d4a5"/><path d="M0 2h10m-9 4h8" stroke-width=".9"/>
+            </g>
+            <g transform="translate(130 75)" stroke="#654e35" stroke-width="1.4" stroke-linejoin="round">
+              <path d="m-30 11 14-25 46 1-14 25z" fill="#c99770"/>
+              <path d="M-22 13 9-29l29 14L7 25Z" fill="#e3c99b"/><path d="m-14 9 17-22" stroke="#a2784d"/>
+              <g transform="rotate(-23)"><ellipse cy="-4" rx="27" ry="20" fill="#4d4437"/>
+                <g fill="none" stroke="#a99775" stroke-width=".8"><ellipse cy="-4" rx="23" ry="17"/><ellipse cy="-4" rx="19" ry="14"/><ellipse cy="-4" rx="15" ry="11"/></g>
+                <ellipse cy="-4" rx="8" ry="6" fill="#cda66a"/><circle cy="-4" r="1.6" fill="#4f4537"/>
+              </g>
+            </g>
+            <g transform="translate(216 71) rotate(-7)" stroke="#674d33" stroke-width="1.3" stroke-linejoin="round">
+              <path d="M-24-17q23-7 46 1l-2 34q-18 12-40 0z" fill="#bb885c"/>
+              <path d="M-23-20q22-7 44 1l-2 34q-18 11-38 0z" fill="#d4a770"/>
+              <circle cy="5" r="6" fill="#695038"/>
+              <path d="M-14-17v17m6-19v25m6-26v29m6-28V6m6-25V1m6-18v14" stroke="#f5e5bc" stroke-width="3.3"/>
+              <path d="M-18-12h36" stroke="#674d33" stroke-width="2.2"/>
+            </g>
+            <g transform="translate(302 73)" stroke="#665039" stroke-width="1.3" stroke-linejoin="round">
+              <path d="m-23-12 12-9h37l-11 9z" fill="#e3cfaa"/><path d="m15-12 11-9v34l-11 10z" fill="#b49b78"/>
+              <path d="M-23-12h38v35h-38z" fill="#d8bf91"/>
+              <path d="M-22 3h36m-29-9H7v7h-22zm0 16H7v8h-22z" fill="#eee0be"/>
+              <path d="M-9-3h10m-10 17h10" stroke="#806145"/>
+              <path d="m-15-17 5-4h6l2-5h17v5" fill="#a85d43"/>
+            </g>
+            <g text-anchor="middle">
+              <text class="map-path" x="42" y="126">studio/</text><text class="map-note" x="42" y="147">引擎已跑通</text>
+              <text class="map-path" x="130" y="126">assets/bgm/</text><text class="map-note" x="130" y="147">3 首配乐</text>
+              <text class="map-path" x="216" y="126">assets/sfx/</text><text class="map-note" x="216" y="147">11 个拟音</text>
+              <text class="map-path" x="302" y="126">episodes/</text><text class="map-note" x="302" y="147">分期归档</text>
+            </g>
+          </g>
+        </defs>
+      </svg>
+      <svg class="map map-wide" viewBox="0 0 696 157" width="696" height="157" role="img" aria-label="全局的知识视频导演技能和 Remotion 官方代码规范，共同指导桌面片场的引擎、3 首配乐、11 个拟音与分期归档。">
+        <use href="#manuals" x="4"/><path class="join" d="M244 78h64m-8-6 8 6-8 6"/>
+        <text class="map-note" x="274" y="66" text-anchor="middle">指导</text><use href="#bench" x="334"/>
+      </svg>
+      <svg class="map map-mobile" viewBox="0 0 360 287" width="360" height="287" role="img" aria-label="上方两本全局手册指导下方桌面片场的引擎、3 首配乐、11 个拟音与分期归档。">
+        <use href="#manuals" x="3"/><path class="join" d="M239 64h47q14 0 14 14v59m-6-8 6 8 6-8"/>
+        <text class="map-note" x="265" y="54" text-anchor="middle">指导片场</text><use href="#bench" x="6" y="135"/>
+      </svg>
+      <details class="lineage">
+        <summary>查看两项技能的来源与分工</summary>
+        <p><b>知识导演。</b><code>andyhuo520/vibe-knowledge</code>（864★）提供选题三问、每句出处与避坑经验。<code>aliangSSS/aliang-knowledge-video</code> 提供防套壳方案与三层节奏。<code>vibe-knowledge-video v2.1</code> 将两者与七项开拍确认合在一起。</p>
+        <p><b>代码规范。</b><code>remotion-best-practices</code> 来自 Remotion 官方的 <code>remotion-dev/skills</code>（8,308★），指导 <code>studio/</code> 编写 Remotion 代码。片场的 1080p、30fps 引擎已实测跑通，星标按本次配置记录。</p>
+      </details>
+    </section>
+    <section class="director" aria-labelledby="director-heading">
+      <h2 id="director-heading">四步拍出一条短片</h2>
+      <div class="steps" role="tablist" aria-label="切换导演流水线步骤">
+        <button type="button" role="tab" class="step" id="step-1" aria-controls="scene-panel" aria-selected="true" tabindex="0" data-subtitle="让道具串起同一个故事" data-description="十五件不同的示意道具摆在同一个展盘，右侧的六种叙事母版可从中择一。年份与文献留待查证。"><span class="num">01</span><span>查证防套壳</span></button>
+        <button type="button" role="tab" class="step" id="step-2" aria-controls="scene-panel" aria-selected="false" tabindex="-1" data-subtitle="让动作落在重拍上" data-description="配乐波形标出重拍，单独的画面轨在 Drop 前收成一点，重拍时炸开。下方的字幕条按阅读时长排列。"><span class="num">02</span><span>测拍与Drop</span></button>
+        <button type="button" role="tab" class="step" id="step-3" aria-controls="scene-panel" aria-selected="false" tabindex="-1" data-subtitle="拨一下，让尾音收住" data-description="拇指琴的六根琴片对应六阶音高，拨弦后的声波迅速衰减。图中波形仅作示意。"><span class="num">03</span><span>短脆拟音</span></button>
+        <button type="button" role="tab" class="step" id="step-4" aria-controls="scene-panel" aria-selected="false" tabindex="-1" data-subtitle="先验这十秒，再拍下一幕" data-description="十秒试片标出 0–300 帧，示意骰子占画幅宽度逾三分之一，四周留边，底部字幕区用红线标出。"><span class="num">04</span><span>10秒试片质检</span></button>
+      </div>
+      <figure class="panel" id="scene-panel" role="tabpanel" aria-labelledby="step-1" tabindex="0">
+        <svg class="stage" id="museum" viewBox="0 0 960 540" width="960" height="540" role="img" aria-labelledby="stage-title stage-desc">
+          <title id="stage-title">黑金博物帧 · 查证防套壳</title>
+          <desc id="stage-desc">十五件不同的示意道具摆在同一个展盘，右侧的六种叙事母版可从中择一。年份与文献留待查证。</desc>
+          <defs>
+            <radialGradient id="room-light" cx="47%" cy="38%" r="77%">
+              <stop stop-color="#3b3021"/><stop offset=".52" stop-color="#201e18"/><stop offset="1" stop-color="#111313"/>
+            </radialGradient>
+            <linearGradient id="tray-face" x2=".22" y2="1" gradientUnits="objectBoundingBox">
+              <stop stop-color="#574a32"/><stop offset="1" stop-color="#30291e"/>
+            </linearGradient>
+            <linearGradient id="stock" x2=".3" y2="1" gradientUnits="objectBoundingBox">
+              <stop stop-color="#e9d5a3"/><stop offset=".62" stop-color="#d8ba80"/><stop offset="1" stop-color="#c59f65"/>
+            </linearGradient>
+            <linearGradient id="wood" x2="1" y2=".5" gradientUnits="objectBoundingBox">
+              <stop stop-color="#876240"/><stop offset=".38" stop-color="#b3874d"/><stop offset="1" stop-color="#715236"/>
+            </linearGradient>
+            <linearGradient id="wheel-metal" x2="0" y2="1" gradientUnits="objectBoundingBox">
+              <stop stop-color="#29271f"/><stop offset=".45" stop-color="#554834"/><stop offset="1" stop-color="#29271f"/>
+            </linearGradient>
+            <pattern id="engrave" width="8" height="8" patternUnits="userSpaceOnUse">
+              <path d="m-2 2 4-4m-2 10 8-8m-2 10 4-4" stroke="#cfad71" fill="none" stroke-width=".8"/>
+            </pattern>
+            <pattern id="safe-hatch" width="10" height="10" patternUnits="userSpaceOnUse">
+              <path d="m0 10 10-10" stroke="#dc7961" fill="none" stroke-width="1"/>
+            </pattern>
+            <g id="year-wheel">
+              <rect width="25" height="33" rx="2" fill="url(#wheel-metal)" stroke="#9b805a"/>
+              <path d="M9 3h7m-7 27h7" stroke="#776b53"/><path d="M7 16.5h11" stroke="#e5c88e" stroke-width="2.4"/>
+            </g>
+          </defs>
+          <rect width="960" height="540" fill="url(#room-light)"/>
+          <g fill="none" stroke="#726247" stroke-width="1" opacity=".3">
+            <path d="M32 392Q476-264 928 392M64 391Q476-205 895 391M97 393Q476-143 863 393"/>
+            <path d="M77 396q400-45 807 0M54 402q424-38 852 0"/>
+          </g>
+          <path d="M36 39h2.4 M145 106h1.4 M254 173h1.4 M363 240h2.4 M472 307h1.4 M581 374h1.4 M690 441h2.4 M799 63h1.4 M908 130h1.4 M126 197h2.4 M235 264h1.4 M344 331h1.4 M453 398h2.4 M562 465h1.4 M671 87h1.4 M780 154h2.4 M889 221h1.4 M107 288h1.4 M216 355h2.4 M325 422h1.4 M434 44h1.4 M543 111h2.4 M652 178h1.4 M761 245h1.4 M870 312h2.4 M88 379h1.4 M197 446h1.4 M306 68h2.4 M415 135h1.4 M524 202h1.4 M633 269h2.4 M742 336h1.4 M851 403h1.4 M69 470h2.4 M178 92h1.4 M287 159h1.4 M396 226h2.4 M505 293h1.4 M614 360h1.4 M723 427h2.4 M832 49h1.4 M50 116h1.4 M159 183h2.4 M268 250h1.4 M377 317h1.4 M486 384h2.4" stroke="#c8ad7d" opacity=".44" stroke-linecap="round" stroke-width="1.8"/>
+          <g id="scene-one" data-scene="0">
+            <text x="108" y="126" class="plate-label">主题物件 · 15 件示意</text>
+            <g transform="translate(105 149)" stroke-linejoin="round">
+              <path d="m0 9 12-11h424l-11 11z" fill="#8a704a" stroke="#cfaa6a" stroke-width="1.3"/>
+              <path d="M0 9h425v205H0z" fill="url(#tray-face)" stroke="#d1b27b" stroke-width="2.2"/>
+              <path d="m425 9 11-11v204l-11 12z" fill="#4b3d29" stroke="#997e53"/>
+              <rect x="8" y="17" width="409" height="189" rx="2" fill="#26251e" stroke="#b29869" stroke-width="1.3"/>
+              <path d="M90 17v189m82-189v189m82-189v189m82-189v189M8 79h409M8 141h409" stroke="#8c7752" stroke-width="1.4"/>
+              <g class="specimen">
+              <g transform="translate(48 48)"><title>骰子</title><path d="m-17-9 17-8 17 8v18L0 17l-17-8zM-17-9 0-1l17-8M0-1v18"/><g fill="#e8cb8e" stroke="none"><circle cy="-8" r="2"/><circle cx="-10" cy="-1" r="1.8"/><circle cx="-5" cy="6" r="1.8"/><circle cx="9" cy="3" r="2"/></g></g>
+              <g transform="translate(130 48)"><title>沙漏</title><path d="M-14-17h28m-28 34h28M-11-15q1 11 9 15-8 5-9 15m22-30Q10-4 2 0q8 5 9 15M-7-9H7L0-2zM-6 12l6-7 6 7z"/></g>
+              <g transform="translate(212 48)"><title>钥匙</title><circle cx="-9" cy="-7" r="9"/><circle cx="-9" cy="-7" r="3"/><path d="m-3 0 18 17 4-4-4-4-3 2-3-3 2-3-8-7"/></g>
+              <g transform="translate(294 48)"><title>罗盘</title><circle r="17"/><circle r="13" stroke-width="1"/><path d="m6-12-3 15-9 8 3-15zM-1-2l4 5"/></g>
+              <g transform="translate(376 48)"><title>折纸</title><path d="m-20-6 38-10-13 32-7-13-16-6zm18 9 20-19M-2 3l-1 8 6-4"/></g>
+              <g transform="translate(48 110)"><title>旧书</title><path d="M-19-13q12-3 19 4 8-7 19-4v25Q8 10 0 16q-8-6-19-4zM0-9v25m-14-23 9 3m-9 4 9 3m10-7 9-3m-9 10 9-3"/></g>
+              <g transform="translate(130 110)"><title>硬币</title><ellipse cx="-3" cy="2" rx="16" ry="12" transform="rotate(-24)"/><path d="M-17 10q1 9 16 5 12-3 15-10"/><ellipse cx="-3" cy="2" rx="10" ry="7" transform="rotate(-24)"/><path d="m-6 1 5-3 3 4-5 3z"/></g>
+              <g transform="translate(212 110)"><title>摆锤</title><path d="M-16-16h31M3-16l-9 24m9-24 8 19" /><path d="M-15 12q13 10 29-2" stroke-dasharray="2 4" stroke-width="1.3"/><circle cx="-7" cy="12" r="5"/><circle cx="12" cy="6" r="3" stroke-width="1"/></g>
+              <g transform="translate(294 110)"><title>放大镜</title><circle cx="-5" cy="-5" r="12"/><path d="M-12-5q1-6 7-7m9 16 4-2 13 14-4 3z"/></g>
+              <g transform="translate(376 110)"><title>卷尺</title><path d="m-19 7 30-22 9 11-30 22zM-13 7l3 4m3-9 4 5m3-10 3 4m3-9 4 5"/></g>
+              <g transform="translate(48 172)"><title>天平</title><path d="M0-14v26m-9 4H9m-25-23 32-5m-27 6-7 12h14zm23-4-6 11h12z"/><circle cy="-10" r="2.6"/></g>
+              <g transform="translate(130 172)"><title>印章</title><path d="M-16 7h32v8h-32zM-11 7V4Q-2 2-5-6c-5-12 15-12 10 0Q2 2 11 4v3M-17 18h34"/></g>
+              <g transform="translate(212 172)"><title>棱镜</title><path d="m-19 11 12-25 17 4 9 22-29 2zM-7-14l9 24 17 2M2 10l-12 4"/></g>
+              <g transform="translate(294 172)"><title>怀表</title><circle cy="4" r="14"/><circle cy="4" r="10" stroke-width="1"/><path d="M0-10v-4m-4-3q4-5 8 0l-2 4h-4zM0-4v8l6 3"/></g>
+              <g transform="translate(376 172)"><title>羽毛笔</title><path d="M-15 18 9-12M-10 9q-2-17 15-24 6-3 12-2 1 11-8 19L3 3l-4 5z"/></g>
+              </g>
+              <g fill="#e5ca93"><circle cx="4" cy="13" r="1.6"/><circle cx="420" cy="13" r="1.6"/><circle cx="4" cy="210" r="1.6"/><circle cx="420" cy="210" r="1.6"/></g>
+            </g>
+            <path d="M498 368c53 36 64-61 112-54 24 4 14 35 0 31-13-6 14-36 43-30" fill="none" stroke="#c07853" stroke-width="2.7"/>
+            <g transform="translate(636 141) rotate(-3 104 113)" stroke-linejoin="round">
+              <path d="m22 4 194 14-12 221-193-13z" fill="#66523b" stroke="#ba9b65" stroke-width="1.5"/>
+              <path d="m13 2 194 7-7 221-191-7z" fill="#987b51" stroke="#d1b17a" stroke-width="1.5"/>
+              <rect width="194" height="217" rx="3" fill="url(#stock)" stroke="#ead3a2" stroke-width="1.8"/>
+              <path d="M11 10h172v197H11zM20 64h154" fill="none" stroke="#8a714d" stroke-width="1.4"/>
+              <path d="M149 0h19v31l-9-6-10 7z" fill="#9b4c38"/>
+              <text x="20" y="36" fill="#453825" font-size="24" font-weight="700">叙事母版</text>
+              <text x="22" y="57" fill="#694f34" font-size="17">六选一</text>
+              <g fill="#493823" font-size="25" font-weight="600" text-anchor="middle">
+                <text x="54" y="103">猜谜</text><text x="137" y="103">翻案</text>
+                <text x="54" y="147">编年</text><text x="137" y="147">尺度</text>
+                <text x="54" y="190">拆解</text><text x="137" y="190">两难</text>
+              </g>
+            </g>
+          </g>
+          <g id="scene-two" data-scene="1" hidden>
+            <text class="plate-label" x="101" y="121">配乐 · 重拍帧</text>
+            <text x="704" y="127" fill="#efab87" font-size="26" font-weight="700">Drop</text>
+            <g fill="none" stroke="#a88c5e" stroke-width="1.3" stroke-dasharray="4 7">
+              <path d="M147 142v175m98-175v175m98-175v175m98-175v175m98-175v175m99-175v175m150-175v175"/>
+            </g>
+            <path d="M100 193h763" stroke="#897752" stroke-width="1.3"/>
+            <path d="M103 185v16 M108 184v18 M113 183v20 M118 180v26 M123 179v28 M128 182v22 M133 184v18 M138 182v22 M143 177v32 M148 159v68 M153 169v48 M158 171v44 M163 168v50 M168 172v42 M173 179v28 M178 182v22 M183 182v22 M188 178v30 M193 178v30 M198 181v24 M203 183v20 M208 181v24 M213 183v20 M218 184v18 M223 184v18 M228 182v22 M233 178v30 M238 174v38 M243 168v50 M248 171v44 M253 174v38 M258 173v40 M263 172v42 M268 178v30 M273 179v28 M278 176v34 M283 178v30 M288 182v22 M293 184v18 M298 182v22 M303 179v28 M308 179v28 M313 182v22 M318 183v20 M323 182v22 M328 184v18 M333 182v22 M338 179v28 M343 159v68 M348 155v76 M353 162v62 M358 174v38 M363 180v26 M368 181v24 M373 178v30 M378 177v32 M383 181v24 M388 181v24 M393 179v28 M398 181v24 M403 184v18 M408 184v18 M413 182v22 M418 179v28 M423 179v28 M428 181v24 M433 181v24 M438 174v38 M443 170v46 M448 168v50 M453 175v36 M458 174v38 M463 171v44 M468 174v38 M473 180v26 M478 183v20 M483 182v22 M488 179v28 M493 179v28 M498 182v22 M503 182v22 M508 181v24 M513 182v22 M518 184v18 M523 184v18 M528 181v24 M533 172v42 M538 154v78 M543 165v56 M548 174v38 M553 176v34 M558 177v32 M563 176v34 M568 180v26 M573 179v28 M578 177v32 M583 179v28 M588 183v20 M593 184v18 M598 183v20 M603 180v26 M608 179v28 M613 183v20 M618 183v20 M623 181v24 M628 182v22 M633 178v30 M638 168v50 M643 164v58 M648 160v66 M653 166v54 M658 176v34 M663 180v26 M668 182v22 M673 179v28 M678 177v32" stroke="#e0bc78" stroke-width="3.1" stroke-linecap="round"/>
+            <path d="M688 142v102 M693 141v104 M698 157v72 M703 173v40 M708 177v32 M713 174v38 M718 171v44 M723 173v40" stroke="#edaa7f" stroke-width="4.1" stroke-linecap="round"/>
+            <path d="M728 179v28 M733 181v24 M738 181v24 M743 184v18 M748 182v22 M753 184v18 M758 181v24 M763 179v28 M768 180v26 M773 183v20 M778 183v20 M783 179v28 M788 155v76 M793 159v68 M798 172v42 M803 173v40 M808 172v42 M813 177v32 M818 182v22 M823 183v20 M828 180v26 M833 177v32 M838 178v30 M843 182v22 M848 183v20 M853 183v20 M858 183v20" stroke="#ddbc7a" stroke-width="3.1" stroke-linecap="round"/>
+            <path d="M688 139v210" stroke="#d7765e" stroke-width="2.5"/>
+            <path d="m681 137 7 9 7-9" fill="#d7765e"/>
+            <text x="101" y="297" class="plate-label">画面</text>
+            <g stroke-linecap="round" stroke-linejoin="round">
+              <path d="M185 278h301q64 0 178 14-114 15-178 15H185" fill="#c7a66c" fill-opacity=".13" stroke="#b99b63" stroke-width="2"/>
+              <path d="M190 292h482" stroke="#a28b60" stroke-dasharray="7 6"/>
+              <circle cx="668" cy="292" r="4" fill="#f4d49a"/>
+              <path d="m688 292 28-40-3 27 34-16-27 28 39 7-40 6 16 24-29-19-14 31 3-34z" fill="#d89b6d" stroke="#efc092" stroke-width="1.5"/>
+              <path d="M539 328v6h131v-6" fill="none" stroke="#c2a879" stroke-width="1.5"/>
+            </g>
+            <text x="605" y="358" text-anchor="middle" class="micro">画面收紧 0.3–1 秒</text>
+            <path d="M101 373h759" stroke="#756345"/>
+            <text x="101" y="397" class="micro">字幕随阅读</text>
+            <g stroke="#cdbfaa" stroke-width="5" stroke-linecap="round"><path d="M224 390h143m22 0h218m23 0h174"/></g>
+          </g>
+          <g id="scene-three" data-scene="2" hidden>
+            <text class="plate-label" x="114" y="119">拇指琴</text>
+            <path d="M129 170q132-36 275 0l-15 170q-5 28-53 38-71 14-154-2-42-7-48-35z" fill="#604931" stroke="#b28d58" stroke-width="2"/>
+            <path d="M124 163q133-37 275 0l-15 169q-5 28-53 38-73 15-153-2-42-8-48-36z" fill="url(#wood)" stroke="#dbb878" stroke-width="2.5"/>
+            <g fill="none" stroke="#704f32" stroke-width="1.6">
+              <path d="M133 179q40 19 26 81-13 61 7 92m-22-181q42 39 23 96-8 31 5 63m168-165q35 42 11 106-13 37-9 76m15-184q37 40 13 116-6 17-5 43M179 348q72 29 145 7"/>
+            </g>
+            <circle cx="269" cy="263" r="42" fill="none" stroke="#daba79" stroke-width="2"/>
+            <circle cx="269" cy="263" r="36" fill="#32291d" stroke="#765537" stroke-width="5"/>
+            <g stroke-linecap="round">
+              <g><path d="M164 168v141" stroke="#674c30" stroke-width="12"/><path d="M162 166v141" stroke="#f2d79b" stroke-width="8"/><path d="M160 167v138" stroke="#fff0c3" stroke-width="1.4"/></g>
+              <g><path d="M198 168v128" stroke="#674c30" stroke-width="12"/><path d="M196 166v128" stroke="#f2d79b" stroke-width="8"/><path d="M194 167v125" stroke="#fff0c3" stroke-width="1.4"/></g>
+              <g><path d="M232 168v115" stroke="#674c30" stroke-width="12"/><path d="M230 166v115" stroke="#f2d79b" stroke-width="8"/><path d="M228 167v112" stroke="#fff0c3" stroke-width="1.4"/></g>
+              <g><path d="M266 168v101" stroke="#674c30" stroke-width="12"/><path d="M264 166v101" stroke="#f2d79b" stroke-width="8"/><path d="M262 167v98" stroke="#fff0c3" stroke-width="1.4"/></g>
+              <g><path d="M300 168v86" stroke="#674c30" stroke-width="12"/><path d="M298 166v86" stroke="#f2d79b" stroke-width="8"/><path d="M296 167v83" stroke="#fff0c3" stroke-width="1.4"/></g>
+              <g><path d="M334 168v69" stroke="#674c30" stroke-width="12"/><path d="M332 166v69" stroke="#f2d79b" stroke-width="8"/><path d="M330 167v66" stroke="#fff0c3" stroke-width="1.4"/></g>
+            </g>
+            <path d="M148 184h204m-204 12h205" stroke="#5c4631" stroke-width="7" stroke-linecap="round"/>
+            <path d="M149 182h201m-200 12h200" stroke="#e0c089" stroke-width="2.7" stroke-linecap="round"/>
+            <path d="M404 234h113" stroke="#af945f" stroke-width="1.5" stroke-dasharray="3 6"/>
+            <text x="530" y="165" class="plate-label">拨弦后的短尾音</text>
+            <path d="M530 234h337" stroke="#9e855b" stroke-width="1.2"/>
+            <path d="M535 176v110" stroke="#d48662" stroke-width="2" stroke-dasharray="3 4"/>
+            <path d="M535.0 234.0 L536.5 196.2 L537.9 191.3 L539.4 210.7 L540.8 229.1 L542.3 242.9 L543.7 261.5 L545.1 274.3 L546.6 259.9 L548.0 223.7 L549.5 198.2 L551.0 201.7 L552.4 219.4 L553.9 233.0 L555.3 245.2 L556.8 261.2 L558.2 267.1 L559.6 248.2 L561.1 217.4 L562.5 202.5 L564.0 210.7 L565.5 225.4 L566.9 235.7 L568.4 247.0 L569.8 259.8 L571.3 259.5 L572.7 238.8 L574.1 214.7 L575.6 208.0 L577.0 218.0 L578.5 229.5 L580.0 237.6 L581.4 248.0 L582.9 257.2 L584.3 252.0 L585.8 231.9 L587.2 214.5 L588.6 213.6 L590.1 223.6 L591.5 232.2 L593.0 239.1 L594.5 248.4 L595.9 253.8 L597.4 245.3 L598.8 227.3 L600.3 216.0 L601.7 218.9 L603.1 227.6 L604.6 234.0 L606.0 240.2 L607.5 248.0 L609.0 249.9 L610.4 239.6 L611.9 224.7 L613.3 218.5 L614.8 223.3 L616.2 230.4 L617.6 235.3 L619.1 241.0 L620.5 247.0 L622.0 245.9 L623.5 235.1 L624.9 223.8 L626.4 221.5 L627.8 226.8 L629.3 232.2 L630.7 236.2 L632.1 241.4 L633.6 245.5 L635.0 242.2 L636.5 231.9 L638.0 224.0 L639.4 224.4 L640.9 229.4 L642.3 233.4 L643.8 236.9 L645.2 241.5 L646.6 243.6 L648.1 238.8 L649.5 229.9 L651.0 225.0 L652.5 226.9 L653.9 231.2 L655.4 234.3 L656.8 237.4 L658.3 241.2 L659.7 241.6 L661.1 236.1 L662.6 228.9 L664.0 226.4 L665.5 229.1 L667.0 232.5 L668.4 234.8 L669.9 237.7 L671.3 240.5 L672.8 239.5 L674.2 234.0 L675.6 228.6 L677.1 228.0 L678.5 230.7 L680.0 233.3 L681.5 235.3 L682.9 237.9 L684.4 239.7 L685.8 237.6 L687.3 232.5 L688.7 228.9 L690.1 229.5 L691.6 232.0 L693.0 233.9 L694.5 235.6 L696.0 237.9 L697.4 238.7 L698.9 236.0 L700.3 231.6 L701.8 229.6 L703.2 230.7 L704.6 232.8 L706.1 234.2 L707.5 235.8 L709.0 237.6 L710.5 237.6 L711.9 234.7 L713.4 231.3 L714.8 230.3 L716.3 231.8 L717.7 233.4 L719.1 234.5 L720.6 236.0 L722.0 237.3 L723.5 236.5 L725.0 233.7 L726.4 231.2 L727.9 231.1 L729.3 232.5 L730.8 233.8 L732.2 234.7 L733.6 236.0 L735.1 236.8 L736.5 235.6 L738.0 233.0 L739.5 231.5 L740.9 231.9 L742.4 233.1 L743.8 234.0 L745.3 234.9 L746.7 236.0 L748.1 236.2 L749.6 234.8 L751.0 232.7 L752.5 231.8 L754.0 232.5 L755.4 233.5 L756.9 234.2 L758.3 235.0 L759.8 235.8 L761.2 235.7 L762.6 234.1 L764.1 232.5 L765.5 232.2 L767.0 233.0 L768.5 233.8 L769.9 234.3 L771.4 235.0 L772.8 235.6 L774.3 235.1 L775.7 233.7 L777.1 232.6 L778.6 232.6 L780.0 233.4 L781.5 233.9 L783.0 234.4 L784.4 235.1 L785.9 235.4 L787.3 234.7 L788.8 233.4 L790.2 232.7 L791.6 233.0 L793.1 233.6 L794.5 234.0 L796.0 234.5 L797.5 235.0 L798.9 235.1 L800.3 234.3 L801.8 233.3 L803.3 232.9 L804.7 233.3 L806.1 233.8 L807.6 234.1 L809.0 234.5 L810.5 234.9 L812.0 234.8 L813.4 234.0 L814.8 233.2 L816.3 233.2 L817.8 233.5 L819.2 233.9 L820.6 234.2 L822.1 234.6 L823.5 234.8 L825.0 234.5 L826.5 233.8 L827.9 233.3 L829.3 233.4 L830.8 233.7 L832.3 234.0 L833.7 234.2 L835.1 234.5 L836.6 234.7 L838.0 234.3 L839.5 233.7 L841.0 233.4 L842.4 233.5 L843.8 233.8 L845.3 234.0 L846.8 234.3 L848.2 234.5 L849.6 234.5 L851.1 234.1 L852.5 233.6 L854.0 233.5 L855.5 233.7 L856.9 233.9 L858.3 234.1 L859.8 234.3 L861.3 234.5" fill="none" stroke="#edcd8a" stroke-width="2.8" stroke-linejoin="round"/>
+            <text x="530" y="318" class="micro">六阶音高</text>
+            <path d="M535 367h49v-6h49v-6h49v-6h49v-6h49v-6h52" class="fine"/>
+            <g fill="#edd29d" stroke="#ad8c59" stroke-width="1.5">
+              <circle cx="555" cy="367" r="5"/><circle cx="605" cy="361" r="5"/><circle cx="655" cy="355" r="5"/>
+              <circle cx="705" cy="349" r="5"/><circle cx="755" cy="343" r="5"/><circle cx="807" cy="337" r="5"/>
+            </g>
+          </g>
+          <g id="scene-four" data-scene="3" hidden>
+            <rect x="97" y="102" width="480" height="270" rx="2" fill="#23231d" stroke="#c4a26c" stroke-width="2"/>
+            <path d="M98 310h478v61H98z" fill="url(#safe-hatch)" opacity=".33"/>
+            <path d="M115 120h444v234H115zM115 310h444" fill="none" stroke="#e59777" stroke-width="1.8" stroke-dasharray="8 6"/>
+            <g fill="none" stroke="#f3d598" stroke-width="3">
+              <path d="M96 126v-25h26m430 0h26v25m0 223v24h-26m-430 0H96v-24"/>
+            </g>
+            <g stroke="#e9cd92" stroke-width="2.4" stroke-linejoin="round">
+              <path d="m241 186 92-38 94 37-91 40z" fill="#c7a469"/>
+              <path d="m241 186 95 39v76l-95-40z" fill="#a37e4e"/>
+              <path d="m336 225 91-40v76l-91 40z" fill="#775d3d"/>
+              <g fill="#594731" stroke="none">
+                <ellipse cx="333" cy="185" rx="11" ry="4.5"/>
+                <ellipse cx="265" cy="209" rx="6" ry="9" transform="rotate(-26 265 209)"/><ellipse cx="311" cy="265" rx="6" ry="9" transform="rotate(-26 311 265)"/>
+              </g>
+              <g fill="#e0c18a" stroke="none">
+                <ellipse cx="357" cy="235" rx="6" ry="9" transform="rotate(21 357 235)"/>
+                <ellipse cx="383" cy="242" rx="6" ry="9" transform="rotate(21 383 242)"/>
+                <ellipse cx="409" cy="249" rx="6" ry="9" transform="rotate(21 409 249)"/>
+              </g>
+            </g>
+            <text x="337" y="340" text-anchor="middle" fill="#f1d1b1" font-size="24">字幕安全区</text>
+            <text x="624" y="133" class="plate-label">1080p 静帧检查</text>
+            <g fill="#ead1a1" font-size="25">
+              <text x="624" y="192">主体占宽 ≥35%</text>
+              <text x="624" y="247">可读字号 ≥36px</text>
+              <text x="624" y="302">四周留边 ≥72px</text>
+            </g>
+            <path d="M610 163h250m-250 55h250m-250 55h250" stroke="#7f694a" stroke-width="1"/>
+            <path d="M105 392h747m-747-6v12m747-12v12" stroke="#c2a475" stroke-width="2"/>
+            <text x="105" y="417" class="micro technical">0 帧</text>
+            <text x="852" y="417" class="micro technical" text-anchor="end">300 帧 · 10 秒</text>
+          </g>
+          <g aria-hidden="true">
+            <path d="M28 77V27h51m802 0h51v50m0 386v50h-51m-802 0H28v-50" fill="none" stroke="#b59a65" stroke-width="1.5"/>
+            <g transform="translate(47 43)"><use href="#year-wheel"/><use href="#year-wheel" x="28"/><use href="#year-wheel" x="56"/><use href="#year-wheel" x="84"/></g>
+            <text x="169" y="67" class="frame-label">年份待核</text>
+            <g transform="translate(849 38) rotate(-4 34 24)">
+              <rect width="68" height="48" rx="2" fill="#742f28" stroke="#de846b" stroke-width="2.2"/>
+              <path d="M4 4h60v40H4z" fill="none" stroke="#e3a083"/>
+              <text x="34" y="33" text-anchor="middle" fill="#f4c1a1" font-family="var(--serif)" font-size="25" font-weight="700">文献</text>
+            </g>
+            <path d="M46 430h868" stroke="#867353" stroke-width="1.1"/>
+            <text id="screen-caption" class="subline" x="480" y="473" text-anchor="middle">让道具串起同一个故事</text>
+            <text x="47" y="501" class="frame-label">博物展签 · 示意帧</text>
+            <text x="913" y="501" text-anchor="end" class="frame-label technical">1920×1080 · 30fps</text>
+          </g>
+        </svg>
+        <figcaption aria-live="polite">
+          <p data-step-note>联网逐条核实年份和数字，把出处记进 <code>sources.md</code>。从猜谜、翻案、编年、尺度、拆解、两难中选一种，在 <code>treatment.md</code> 里用至少 15 件主题物件串起同一空间。</p>
+          <p data-step-note hidden>已有配乐复用重拍表，新曲用 <code>analyze_beats.py</code> 锁定重拍帧号。字幕跟着阅读走，动作踩重拍，Drop（音乐爆发点）前 0.3–1 秒收紧画面，到点硬切。</p>
+          <p data-step-note hidden>复用 11 个拟音，或用 <code>synth_sfx.py</code> 合成拇指琴、钟琴、印章和木叩声。尾音短一点，动作在强鼓点里也听得清。</p>
+          <p data-step-note hidden>先验开头 10 秒（0–300 帧），抽静帧检查主体占宽 ≥35%、可读字号 ≥36px、安全区无遮挡。验收通过后分段做终版，随片交付 <code>publish.md</code>。</p>
+        </figcaption>
+      </figure>
+    </section>
+  </main>
+  <script>
+    const chips = Array.from(document.querySelectorAll(".chip"));
+    const rules = Array.from(document.querySelectorAll(".requirement p"));
+    const isReady = chip => chip.getAttribute("aria-pressed") === "true";
+    const today = chips.map(isReady);
+    const output = document.getElementById("gate-output");
+    const count = document.getElementById("gate-count");
+    const message = document.getElementById("gate-message");
+
+    function showRequirement(index) {
+      rules.forEach((rule, i) => { rule.hidden = i !== index; });
+    }
+
+    function refreshGate() {
+      const missing = chips.filter(chip => !isReady(chip)).map(chip => chip.dataset.short);
+      const open = missing.length === 0;
+      output.dataset.open = String(open);
+      count.textContent = (chips.length - missing.length) + "/" + chips.length;
+      message.textContent = open
+        ? "七项已确认，可以开拍。"
+        : "还缺" + missing.join("、") + "，补齐再写代码。";
+    }
+
+    chips.forEach((chip, index) => {
+      chip.addEventListener("focus", () => showRequirement(index));
+      chip.addEventListener("click", () => {
+        chip.setAttribute("aria-pressed", String(!isReady(chip)));
+        showRequirement(index);
+        refreshGate();
+      });
+    });
+
+    document.getElementById("restore").addEventListener("click", () => {
+      chips.forEach((chip, i) => chip.setAttribute("aria-pressed", String(today[i])));
+      showRequirement(0);
+      refreshGate();
+    });
+    document.getElementById("fill").addEventListener("click", () => {
+      chips.forEach(chip => chip.setAttribute("aria-pressed", "true"));
+      refreshGate();
+    });
+
+    const tabs = Array.from(document.querySelectorAll(".step"));
+    const scenes = Array.from(document.querySelectorAll("[data-scene]"));
+    const notes = Array.from(document.querySelectorAll("[data-step-note]"));
+    const panel = document.getElementById("scene-panel");
+
+    function selectStep(index) {
+      tabs.forEach((tab, i) => {
+        const selected = i === index;
+        tab.setAttribute("aria-selected", String(selected));
+        tab.tabIndex = selected ? 0 : -1;
+        scenes[i].toggleAttribute("hidden", !selected);
+        notes[i].hidden = !selected;
+      });
+      const tab = tabs[index];
+      panel.setAttribute("aria-labelledby", tab.id);
+      document.getElementById("stage-title").textContent = "黑金博物帧 · " + tab.lastElementChild.textContent;
+      document.getElementById("stage-desc").textContent = tab.dataset.description;
+      document.getElementById("screen-caption").textContent = tab.dataset.subtitle;
+    }
+
+    tabs.forEach((tab, index) => {
+      tab.addEventListener("click", () => selectStep(index));
+      tab.addEventListener("keydown", event => {
+        let next = index;
+        switch (event.key) {
+          case "ArrowRight": next = (index + 1) % tabs.length; break;
+          case "ArrowLeft": next = (index - 1 + tabs.length) % tabs.length; break;
+          case "Home": next = 0; break;
+          case "End": next = tabs.length - 1; break;
+          default: return;
+        }
+        event.preventDefault();
+        selectStep(next);
+        tabs[next].focus();
+      });
+    });
+  </script>
+</body>
+</html>
