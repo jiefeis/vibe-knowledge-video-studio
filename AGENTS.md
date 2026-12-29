@@ -1,4 +1,4 @@
-# 视频制作项目 · 默认制片规约（VIDEO-ROUTING v2.2 / Skill v2.7）
+# 视频制作项目 · 默认制片规约（VIDEO-ROUTING v2.3 / Skill v2.8）
 
 本规约在本项目每个新会话生效。制作新片时加载 [vibe-knowledge-video](skills/vibe-knowledge-video/SKILL.md)，写 Remotion 代码时同时使用 [remotion-best-practices](https://github.com/remotion-dev/skills/tree/a3f4098a2afd0e13f6a6f8c8760e275f75457ea9/skills/remotion-best-practices)。
 
@@ -12,7 +12,7 @@
 
 ## 开拍确认
 
-先核对 **① 选题与核心问题**、**② 知识素材或先查证起草的授权**。缺哪项就问哪项。选题三问见制作质量红线，查证和分镜进入 `notes/sources.md` 与 `notes/treatment.md`。用户点名新配乐或参考图时，先取得缺少的本地素材。
+先核对 **① 选题、受众模式（科普深讲 vs 泛受众宣传片）与核心问题**、**② 一手素材完备性清零（含合并转发/附件/内嵌图与事实分档）或先查证授权**。缺哪项就问哪项。选题三问见制作质量红线，查证和分镜进入 `notes/sources.md` 与 `notes/treatment.md`。用户点名新配乐或参考图时，先取得缺少的本地素材。
 
 | 项目 | 默认配置 |
 |---|---|
@@ -24,4 +24,4 @@
 
 告知用户「这 5 项已默认锁好，想改哪项提一句即可」。确认时同时记下当期故事引擎 I–IV、皮肤和角标、配乐策略，写码前完成故事板与开拍红队审稿。
 
-封片按四轨协作与验收手册执行。量化和审片须附实证，画面问题定位到帧，独立红队按手册触发。成片和 `publish.md` 归档到 `episodes/<ep-slug>/`。
+封片按五轨协作与验收手册执行（对外宣传片必挂零上下文目标观众模拟席 Track 5）。音频多乐章拼接先用 `scripts/master_audio.py` 实测并重跑测拍再锁 `timeline.ts`；量化门禁统一跑 `scripts/track1_audit.py`，画面问题定位到帧，成片和 `publish.md` 归档到 `episodes/<ep-slug>/`。

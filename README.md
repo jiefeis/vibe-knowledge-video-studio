@@ -16,7 +16,7 @@
 
 ## 两个技能与全编制协作
 
-- [vibe-knowledge-video](skills/vibe-knowledge-video/)（v2.7）沿用第一条教程的四步法，涵盖拆题、逐拍动作、拟音和试片。现行四轨验收按 [VIDEO-ROUTING v2.1](skills/vibe-knowledge-video/references/model-routing.md) 执行。
+- [vibe-knowledge-video](skills/vibe-knowledge-video/)（v2.8）沿用第一条教程的四步法，涵盖科普与泛受众宣传双模式、拆题与一手素材清零、拐点数据可视化、多乐章音频拼接校准、逐拍拟音和试片。现行五轨验收按 [VIDEO-ROUTING v2.3](skills/vibe-knowledge-video/references/model-routing.md) 执行。
 - `remotion-best-practices` 提供 Remotion 官方的组件、素材、字幕和渲染指南。可从[Remotion 官方技能仓库](https://github.com/remotion-dev/skills/tree/a3f4098a2afd0e13f6a6f8c8760e275f75457ea9/skills/remotion-best-practices)单独安装。
 
 ## 配乐速查
@@ -50,8 +50,10 @@ npx remotion studio
 python skills/vibe-knowledge-video/scripts/analyze_beats.py assets/bgm/new-track.mp3 --fps 30 --out assets/bgm/new-track.beats.json
 ```
 
-10 秒试片或终版出片后，在项目根目录为自己的视频生成带帧号的视觉接触表。
+10 秒试片或终版出片后，在项目根目录运行自动化 Track 1 质检与视觉接触表脚本。
 
 ```sh
+python skills/vibe-knowledge-video/scripts/master_audio.py --audit-points assets/bgm/bgm-04-beauty-flow.mp3 --times 10,231.135,426.411
+python skills/vibe-knowledge-video/scripts/track1_audit.py --studio studio --episode-src studio/src/episodes/example --video episodes/example/final.mp4 --expected-frames 1800
 python skills/vibe-knowledge-video/scripts/make_contact_sheet.py episodes/example/pilot-10s.mp4 --auto 8 --cols 4 --guides --out episodes/example/stills/contact-sheet.png
 ```
