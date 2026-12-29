@@ -13,6 +13,11 @@ import tempfile
 import unittest
 import wave
 
+try:
+    from PIL import Image
+except ImportError:
+    Image = None
+
 import master_audio as audio
 from media_probe import video_info
 
@@ -254,6 +259,53 @@ class Media(Cases):
                         f"color=s=64x96:r={fps}:d=1", *sound, "-vf", vf,
                         "-c:v", "ffv1", "-c:a", "pcm_s16le", path], check=True)
         return path
+
+    @unittest.skipIf(Image is None, "contact sheets require Pillow")
+    def test_light_pairs(self):
+        clip = self.d / "light.mp4"
+        subprocess.run([
+            "ffmpeg", "-v", "error", "-nostdin", "-f", "lavfi", "-i",
+            "color=red:s=64x96:r=24:d=1,drawbox=color=lime:t=fill:enable='gte(n,12)'",
+            "-c:v", "libx264", clip,
+        ], check=True)
+        args = (clip, "--frames", "23,0,23", "--cols", "2", "--tile-width", "64")
+        plain, pairs, guides = (self.d / name for name in ("plain.png", "pairs.png", "guides.png"))
+        self.cli("make_contact_sheet.py", *args, "--out", plain, ok=True)
+        self.cli("make_contact_sheet.py", *args, "--out", pairs, "--light-pairs", ok=True)
+        self.cli("make_contact_sheet.py", *args, "--out", guides, "--guides", "--light-pairs", ok=True)
+        with Image.open(plain) as base, Image.open(pairs) as study, Image.open(guides) as marked:
+            self.assertEqual(base.width, study.width)
+            # Three tiles in two rows, including a repeated frame and a blank slot.
+            extra = 96 + 4  # Gray tile plus gap in each row.
+            self.assertEqual(study.height - base.height, 2 * extra)
+            original_row = (base.height + 4) // 2
+            for index, channel in enumerate([1, 0, 1]):
+                row, col = divmod(index, 2)
+                x, y = col * 68, (row + 1) * original_row - extra
+                rgb = base.getpixel((x + 32, y + 48))
+                self.assertGreater(rgb[channel], 200)
+                y += row * extra
+                self.assertEqual(study.getpixel((x + 32, y + 48)), rgb)
+                value = round(sum(v * w for v, w in zip(rgb, (0.2126, 0.7152, 0.0722))))
+                self.assertEqual(study.getpixel((x + 32, y + extra + 48)), (value,) * 3)
+                # The overlay is for the color view only.
+                color = (x, y, x + 64, y + 96)
+                gray = (x, y + extra, x + 64, y + extra + 96)
+                self.assertNotEqual(marked.crop(color).tobytes(), study.crop(color).tobytes())
+                self.assertEqual(marked.crop(gray).tobytes(), study.crop(gray).tobytes())
+
+    @unittest.skipIf(Image is None, "contact sheets require Pillow")
+    def test_long_contact_sheet(self):
+        clip, out = self.d / "long.mp4", self.d / "sheet.png"
+        subprocess.run([
+            "ffmpeg", "-v", "error", "-nostdin", "-f", "lavfi", "-i",
+            "color=red:s=64x96:r=30:d=6.5,drawbox=color=blue:t=fill:enable='eq(n,194)'",
+            "-c:v", "libx264", clip,
+        ], check=True)
+        self.cli("make_contact_sheet.py", clip, "--auto", "190", "--cols", "19",
+                 "--tile-width", "64", "--out", out, ok=True)
+        with Image.open(out) as sheet:
+            self.assertGreater(sheet.getpixel((sheet.width - 32, sheet.height - 48))[2], 200)
 
     def test_media(self):
         self.assertEqual(video_info(dict(width=4, height=8, avg_frame_rate="0/0", r_frame_rate="24/1"))[1], 24)

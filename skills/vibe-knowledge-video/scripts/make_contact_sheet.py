@@ -38,8 +38,18 @@ def probe_video(video):
     raise ValueError("input video contains no decodable frames")
 
 
+def selection_for(frames):
+    # Balance FFmpeg's expression tree so long shot lists don't hit its depth limit.
+    if not frames:
+        raise ValueError("select at least one frame")
+    if len(frames) == 1:
+        return f"eq(n\\,{frames[0]})"
+    mid = len(frames) // 2
+    return f"({selection_for(frames[:mid])}+{selection_for(frames[mid:])})"
+
+
 def extract_frames(video, frame_numbers, tile_width, work_dir):
-    selection = "+".join(f"eq(n\\,{frame})" for frame in frame_numbers)
+    selection = selection_for(frame_numbers)
     # Reading the filter from a file avoids Windows command-line length limits.
     (work_dir / "filter.txt").write_text(
         f"select={selection},scale={tile_width}:-1:flags=lanczos:reset_sar=1",
@@ -106,7 +116,7 @@ def draw_guides(tile, source_size, font):
     draw.text((width // 2, y + 5), "35%", font=font, fill=ruler, anchor="mt")
 
 
-def build_sheet(frames, files, fps, source_size, cols, guides):
+def build_sheet(frames, files, fps, source_size, cols, guides, light_pairs=False):
     with Image.open(next(iter(files.values()))) as first:
         width, height = first.size
     font_size = max(8, min(20, width // 24))
@@ -116,7 +126,7 @@ def build_sheet(frames, files, fps, source_size, cols, guides):
     gap = 4
     cols = min(cols, len(frames))
     rows = (len(frames) + cols - 1) // cols
-    cell_height = height + bar_height
+    cell_height = height + bar_height + (height + gap if light_pairs else 0)
     sheet = Image.new(
         "RGB", (cols * (width + gap) - gap, rows * (cell_height + gap) - gap),
         "#111010",
@@ -129,6 +139,10 @@ def build_sheet(frames, files, fps, source_size, cols, guides):
             tile = decoded.convert("RGB")
         if tile.size != (width, height):
             raise ValueError(f"frame {frame} changed dimensions within the video")
+        if light_pairs:
+            # Screen-value preview from the same RGB crop, before any guides.
+            gray = tile.convert("L", (0.2126, 0.7152, 0.0722, 0))
+            sheet.paste(gray, (x, y + bar_height + height + gap))
         if guide_font is not None:
             draw_guides(tile, source_size, guide_font)
 
@@ -157,6 +171,10 @@ def main():
     parser.add_argument("--cols", type=positive_int, default=4)
     parser.add_argument("--tile-width", type=positive_int, default=480)
     parser.add_argument("--guides", action="store_true")
+    parser.add_argument(
+        "--light-pairs", action="store_true",
+        help="Show a grayscale view below each color tile, without guides or auto-levels.",
+    )
     args = parser.parse_args()
 
     try:
@@ -188,7 +206,10 @@ def main():
         with TemporaryDirectory(prefix="contact-sheet-", dir=out.parent) as temp:
             work_dir = Path(temp)
             files = extract_frames(video, frame_numbers, args.tile_width, work_dir)
-            sheet = build_sheet(frames, files, fps, source_size, args.cols, args.guides)
+            sheet = build_sheet(
+                frames, files, fps, source_size, args.cols, args.guides,
+                light_pairs=args.light_pairs,
+            )
             staged = work_dir / "sheet.png"
             sheet.save(staged)
             staged.replace(out)

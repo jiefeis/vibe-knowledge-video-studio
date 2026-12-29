@@ -1,6 +1,6 @@
 # Vibe 视频制作工作台
 
-[Vibe 视频技能 v2.9](skills/vibe-knowledge-video/SKILL.md) 包含分镜方法、Remotion 工作台、音频处理和可复验的交付检查。适合知识讲解、产品演示、成果宣传和叙事动画。已有成片也可以直接从修订开始。
+[Vibe 视频技能 v2.10](skills/vibe-knowledge-video/SKILL.md) 包含分镜方法、Remotion 工作台、音频处理和可复验的交付检查。适合知识讲解、产品演示、成果宣传和叙事动画。已有成片也可以直接从修订开始。
 
 ## 按任务找入口
 
@@ -8,6 +8,7 @@
 |---|---|
 | 让观众看懂一个原理或结果 | [故事与图表](skills/vibe-knowledge-video/references/anti-ppt-motion-guide.md)中有四类叙事结构、成果片分支、图表选型和事实核查 |
 | 让动作自然、画面有空间感 | [动作与连续性](skills/vibe-knowledge-video/references/continuity.md)从支点、遮挡、视线、风和运动模糊查到声画衔接 |
+| 设计光影或复盘开场 | [光影与氛围](skills/vibe-knowledge-video/references/lighting-atmosphere.md)从观众第一眼反查主次、材质和空间，用 `--light-pairs` 对照同帧彩色与灰阶 |
 | 选风格、测拍或混音 | [场景手法](skills/vibe-knowledge-video/references/tutorial-playbook.md)和[制作与检查](skills/vibe-knowledge-video/references/craft-guide.md)提供可选路径和配置示例 |
 | 交给未参与制作的人复核 | [五轨验收 v2.4](skills/vibe-knowledge-video/references/model-routing.md)区分工程检查、视觉事实、动态声画、故事逻辑和目标观众首看 |
 | 确认改动没有波及已通过的内容 | [修订对照](skills/vibe-knowledge-video/scripts/check_revision.py)核对画面、时间戳、色彩标记与解码音频 |
