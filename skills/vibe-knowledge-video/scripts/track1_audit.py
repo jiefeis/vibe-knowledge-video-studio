@@ -3,22 +3,21 @@
 Verifies:
   1. TypeScript compilation (`tsc --noEmit` exits 0)
   2. Static code redlines across all episode `.ts/.tsx` files:
-     - Zero `Math.random()`, `setTimeout()`, CSS `transition:` / `@keyframes`
-     - Zero bare linear `interpolate(frame, ...)` without `easing:`
-     - Zero `pathLength={1}` with `strokeDashoffset` missing `strokeDasharray`
-     - Optional banned-jargon / confidential-term scan across all `.tsx` files
-     - Optional T3 premature-leak scan across specified early-act `.tsx` files
-  3. Timeline programmatic assertions (if `timeline.ts` defines CAPTIONS / TRANSITION_WINDOWS):
+     - Zero `Math.random()`, `setTimeout()`, CSS `transition:` / `@keyframes`, `Easing.sine`
+     - Zero bare linear `interpolate(frame, ...)` without `easing`
+     - Zero `pathLength` + `strokeDashoffset` missing `strokeDasharray`
+     - Optional banned-term and premature T3 leak scan across all `.ts/.tsx` files
+  3. Timeline programmatic assertions (if `timeline.ts` exports `CAPTIONS` / `TRANSITION_WINDOWS` / `T3_CONCEPTS`):
      - Visible caption length <= 15 chars, dwell >= 90 frames, 0-frame transition overlap
-  4. Rendered video media & audio mastering audit (`ffprobe` + `ebur128=peak=true`):
-     - Expected width/height, fps, frame count (<= 1 frame drift), 48kHz stereo AAC
-     - Integrated loudness in [-15.5, -12.5] LUFS, True Peak <= -1.0 dBTP, LRA & 3s short-term range
+  4. Rendered video media & loudness audit (`ffprobe` + `master_audio.measure_ebur128`):
+     - Expected width/height, frame count (<= 1 frame drift), 48kHz stereo AAC
+     - Integrated loudness in [-15.5, -12.5] LUFS, True Peak <= -1.0 dBTP
 """
 
 from __future__ import annotations
 
 import argparse
-import glob
+from fractions import Fraction
 import json
 import os
 from pathlib import Path
@@ -26,9 +25,17 @@ import re
 import subprocess
 import sys
 
+from master_audio import measure_ebur128
+
+_COMMENT_OR_STR = re.compile(
+    r'"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'|`(?:\\.|[^`\\])*`|//[^\n]*|/\*.*?\*/',
+    re.S,
+)
+
 
 def strip_comments(source: str) -> str:
-    return re.sub(r"//.*|/\*.*?\*/", "", source, flags=re.S)
+    """Remove JS/TS comments while preserving string and template literals (e.g. https:// URLs)."""
+    return _COMMENT_OR_STR.sub(lambda m: "" if m.group(0).startswith(("//", "/*")) else m.group(0), source)
 
 
 def extract_balanced(text: str, open_idx: int, open_ch: str, close_ch: str) -> str | None:
@@ -56,16 +63,39 @@ def extract_balanced(text: str, open_idx: int, open_ch: str, close_ch: str) -> s
     return None
 
 
+def iter_top_objects(array_body: str) -> list[str]:
+    objs: list[str] = []
+    i = 0
+    while i < len(array_body):
+        if array_body[i] == "{":
+            body = extract_balanced(array_body, i, "{", "}")
+            if body is None:
+                break
+            objs.append(body)
+            i += len(body) + 2
+        else:
+            i += 1
+    return objs
+
+
 def extract_const_array(text: str, const_name: str) -> str | None:
     m = re.search(rf"\bexport\s+const\s+{re.escape(const_name)}\b[^=]*=\s*\[", text, re.S)
-    if not m:
-        return None
-    return extract_balanced(text, m.end() - 1, "[", "]")
+    return extract_balanced(text, m.end() - 1, "[", "]") if m else None
+
+
+def term_matches(term: str, text: str) -> bool:
+    if re.fullmatch(r"[A-Za-z0-9_+-]+", term):
+        return re.search(rf"(?<![A-Za-z0-9]){re.escape(term)}(?![A-Za-z0-9])", text) is not None
+    return term in text
 
 
 def check_tsc(studio_dir: Path, errors: list[str]) -> None:
     npx = "npx.cmd" if os.name == "nt" else "npx"
-    res = subprocess.run([npx, "tsc", "--noEmit"], cwd=studio_dir, capture_output=True, text=True, encoding="utf-8", errors="replace")
+    try:
+        res = subprocess.run([npx, "tsc", "--noEmit"], cwd=studio_dir, capture_output=True, text=True, encoding="utf-8", errors="replace")
+    except FileNotFoundError:
+        errors.append(f"{npx} could not be launched. Check PATH.")
+        return
     if res.returncode != 0:
         errors.append(f"tsc --noEmit failed:\n{res.stdout}\n{res.stderr}".strip())
     else:
@@ -73,15 +103,16 @@ def check_tsc(studio_dir: Path, errors: list[str]) -> None:
 
 
 def check_static_source(episode_src: Path, banned_terms: list[str], t3_rules: list[dict], errors: list[str]) -> None:
-    start_err_count = len(errors)
-    files = sorted(glob.glob(str(episode_src / "*.ts*")))
+    start_err = len(errors)
+    files = sorted(p for p in episode_src.rglob("*.ts*") if p.is_file())
     if not files:
         errors.append(f"No .ts/.tsx files found in {episode_src}")
         return
+    # shortcut: regex-based TS redline scan (no Node AST dependency), upgrade to TS compiler API if dynamic expressions hide violations.
     for fp in files:
-        bname = os.path.basename(fp)
-        txt = Path(fp).read_text(encoding="utf-8")
-        clean = strip_comments(txt)
+        rel = fp.relative_to(episode_src).as_posix()
+        bname = fp.name
+        clean = strip_comments(fp.read_text(encoding="utf-8"))
         for pat, label in (
             (r"Math\.random\s*\(", "Math.random()"),
             (r"\bsetTimeout\s*\(", "setTimeout()"),
@@ -90,64 +121,59 @@ def check_static_source(episode_src: Path, banned_terms: list[str], t3_rules: li
             (r"Easing\.sine\b", "Invalid Remotion Easing.sine (use Easing.sin)"),
         ):
             if re.search(pat, clean):
-                errors.append(f"{bname}: forbidden {label}")
+                errors.append(f"{rel}: forbidden {label}")
 
         for m in re.finditer(r"\binterpolate\s*\(", clean):
             body = extract_balanced(clean, m.end() - 1, "(", ")")
-            if body is not None and re.match(r"\s*frame\s*,", body) and "easing:" not in body:
-                errors.append(f"{bname}: bare linear interpolate(frame, ...) without easing")
+            if body is not None and re.match(r"\s*(?:frame|[A-Za-z_]\w*Frame)\s*,", body) and not re.search(r"\beasing\b", body):
+                errors.append(f"{rel}: bare linear interpolate(...) without easing")
 
-        # Check SVG pathLength={1} with strokeDashoffset missing strokeDasharray
         for tag in re.finditer(r"<(?:path|rect|circle|line|polyline)\b[^>]*>", clean, re.S):
             elem = tag.group(0)
             if "pathLength" in elem and "strokeDashoffset" in elem and "strokeDasharray" not in elem:
-                errors.append(f"{bname}: SVG element uses pathLength+strokeDashoffset without strokeDasharray")
+                errors.append(f"{rel}: SVG element uses pathLength+strokeDashoffset without strokeDasharray")
 
         for term in banned_terms:
-            if term and term in clean:
-                errors.append(f"{bname}: banned term '{term}' found in source")
+            if term and term_matches(term, clean):
+                errors.append(f"{rel}: banned term '{term}' found in source")
 
         for rule in t3_rules:
-            if bname in rule.get("forbidden_files", []):
+            forbidden = rule.get("forbidden_files", [])
+            if bname in forbidden or rel in forbidden:
                 for tok in rule.get("tokens", []):
-                    if tok in clean:
-                        errors.append(f"{bname}: premature T3 '{tok}' leak before naming frame {rule.get('first_named_frame')}")
+                    if tok and term_matches(tok, clean):
+                        errors.append(f"{rel}: premature T3 '{tok}' leak before naming frame {rule.get('first_named_frame')}")
 
-    added = len(errors) - start_err_count
-    status = "PASS" if added == 0 else "FAIL"
-    print(f"  [{status}] Static redline scan completed ({len(files)} files, {added} issue(s))")
+    added = len(errors) - start_err
+    print(f"  [{'PASS' if added == 0 else 'FAIL'}] Static redline scan ({len(files)} files, {added} issue(s))")
 
 
 def check_timeline(timeline_path: Path, t3_rules: list[dict], errors: list[str]) -> None:
-    start_err_count = len(errors)
+    start_err = len(errors)
     if not timeline_path.is_file():
         print(f"  [SKIP] No timeline.ts at {timeline_path}")
         return
-    txt = timeline_path.read_text(encoding="utf-8")
+    txt = strip_comments(timeline_path.read_text(encoding="utf-8"))
 
     tws: list[tuple[int, int]] = []
     tw_body = extract_const_array(txt, "TRANSITION_WINDOWS")
     if tw_body:
         for a, b in re.findall(r"\[\s*(\d+)\s*,\s*(\d+)\s*\]", tw_body):
             tws.append((int(a), int(b)))
-        for obj in re.finditer(r"\{([^{}]+)\}", tw_body):
-            ob = obj.group(1)
+        for ob in iter_top_objects(tw_body):
             mf = re.search(r"\b(?:from|start|startFrame):\s*(\d+)", ob)
             mt = re.search(r"\b(?:to|end|endFrame):\s*(\d+)", ob)
             if mf and mt:
                 tws.append((int(mf.group(1)), int(mt.group(1))))
 
-    # Also auto-check T3_CONCEPTS if declared in timeline.ts
     t3_body = extract_const_array(txt, "T3_CONCEPTS")
     if t3_body:
-        for obj in re.finditer(r"\{([^{}]+)\}", t3_body):
-            ob = obj.group(1)
+        for ob in iter_top_objects(t3_body):
             m_ev = re.search(r"\bevidenceFrame:\s*(\d+)", ob)
             m_nm = re.search(r"\bfirstName(?:d)?Frame:\s*(\d+)", ob)
             m_term = re.search(r"\bterm:\s*['\"]([^'\"]+)['\"]", ob)
             if m_ev and m_nm and int(m_nm.group(1)) <= int(m_ev.group(1)):
-                label = m_term.group(1) if m_term else "unknown"
-                errors.append(f"T3_CONCEPTS '{label}': firstNamedFrame ({m_nm.group(1)}) <= evidenceFrame ({m_ev.group(1)})")
+                errors.append(f"T3_CONCEPTS '{m_term.group(1) if m_term else '?'}': firstNamedFrame ({m_nm.group(1)}) <= evidenceFrame ({m_ev.group(1)})")
 
     cap_body = extract_const_array(txt, "CAPTIONS")
     if not cap_body:
@@ -155,13 +181,20 @@ def check_timeline(timeline_path: Path, t3_rules: list[dict], errors: list[str])
         return
 
     caps: list[tuple[int, int, str]] = []
-    for obj in re.finditer(r"\{([^{}]+)\}", cap_body):
-        body = obj.group(1)
-        m_from = re.search(r"\b(?:from|start|startFrame):\s*(\d+)", body)
-        m_to = re.search(r"\b(?:to|end|endFrame):\s*(\d+)", body)
-        m_text = re.search(r"\btext:\s*['\"]([^'\"]+)['\"]", body)
-        if m_from and m_to and m_text:
-            caps.append((int(m_from.group(1)), int(m_to.group(1)), m_text.group(1)))
+    for ob in iter_top_objects(cap_body):
+        m_from = re.search(r"\b(?:from|start|startFrame):\s*(\d+)", ob)
+        m_to = re.search(r"\b(?:to|end|endFrame):\s*(\d+)", ob)
+        if not (m_from and m_to):
+            continue
+        seg_m = re.search(r"\bsegments:\s*\[", ob)
+        if seg_m:
+            seg_body = extract_balanced(ob, seg_m.end() - 1, "[", "]") or ""
+            text = "".join(re.findall(r"\btext:\s*['\"]([^'\"]*)['\"]", seg_body))
+        else:
+            m_text = re.search(r"\btext:\s*['\"]([^'\"]+)['\"]", ob)
+            text = m_text.group(1) if m_text else ""
+        if text:
+            caps.append((int(m_from.group(1)), int(m_to.group(1)), text))
 
     if not caps:
         print("  [SKIP] Could not parse caption entries from CAPTIONS")
@@ -178,46 +211,50 @@ def check_timeline(timeline_path: Path, t3_rules: list[dict], errors: list[str])
             if ov > 0:
                 errors.append(f"Caption #{idx} [{f0},{f1}) overlaps transition [{w0},{w1}) by {ov}f")
         for rule in t3_rules:
-            nf = int(rule["first_named_frame"])
-            ef = int(rule["evidence_frame"])
+            nf, ef = int(rule["first_named_frame"]), int(rule["evidence_frame"])
             if nf <= ef:
                 errors.append(f"T3 '{rule.get('term')}': first_named_frame ({nf}) <= evidence_frame ({ef})")
             if f0 < nf:
                 for tok in rule.get("tokens", []):
-                    if tok in text:
+                    if tok and term_matches(tok, text):
                         errors.append(f"T3 leak in Caption #{idx} (f={f0} < {nf}): '{tok}'")
 
-    added = len(errors) - start_err_count
-    status = "PASS" if added == 0 else "FAIL"
-    print(f"  [{status}] Verified {len(caps)} captions (max_len={max(len(c[2]) for c in caps)}, min_dwell={min(c[1]-c[0] for c in caps)}f, transition_windows={len(tws)}, {added} issue(s))")
+    added = len(errors) - start_err
+    print(f"  [{'PASS' if added == 0 else 'FAIL'}] Verified {len(caps)} captions (max_len={max(len(c[2]) for c in caps)}, min_dwell={min(c[1]-c[0] for c in caps)}f, transitions={len(tws)}, {added} issue(s))")
 
 
 def check_media(video_path: Path, expected_w: int, expected_h: int, expected_frames: int | None, errors: list[str]) -> None:
     if not video_path.is_file():
         errors.append(f"Video file not found: {video_path}")
         return
-    pr = subprocess.run(
-        ["ffprobe", "-v", "error", "-show_format", "-show_streams", "-of", "json", str(video_path)],
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        check=True,
-    )
-    meta = json.loads(pr.stdout)
-    v_streams = [s for s in meta["streams"] if s["codec_type"] == "video"]
-    a_streams = [s for s in meta["streams"] if s["codec_type"] == "audio"]
+    try:
+        pr = subprocess.run(
+            ["ffprobe", "-v", "error", "-show_format", "-show_streams", "-of", "json", str(video_path)],
+            capture_output=True, text=True, encoding="utf-8", check=True,
+        )
+        meta = json.loads(pr.stdout)
+    except (FileNotFoundError, subprocess.CalledProcessError, json.JSONDecodeError) as error:
+        errors.append(f"ffprobe failed for {video_path}: {error}")
+        return
+
+    v_streams = [s for s in meta.get("streams", []) if s.get("codec_type") == "video"]
+    a_streams = [s for s in meta.get("streams", []) if s.get("codec_type") == "audio"]
     if not v_streams or not a_streams:
         errors.append(f"Missing video or audio stream in {video_path}")
         return
     vs, as_ = v_streams[0], a_streams[0]
-    nb = int(vs.get("nb_frames") or 0)
-    if nb == 0 and vs.get("duration") and vs.get("avg_frame_rate"):
-        num, _, den = vs["avg_frame_rate"].partition("/")
-        fps_val = float(num) / float(den or 1)
-        nb = int(round(float(vs["duration"]) * fps_val))
-    print(f"  Video: {vs['codec_name']} {vs['width']}x{vs['height']} fps={vs['avg_frame_rate']} nb_frames={nb}")
-    print(f"  Audio: {as_['codec_name']} {as_['sample_rate']}Hz ch={as_['channels']}")
+    nb = int(vs["nb_frames"]) if str(vs.get("nb_frames", "")).isdecimal() else 0
+    if nb == 0 and vs.get("duration"):
+        for key in ("avg_frame_rate", "r_frame_rate"):
+            rate = vs.get(key, "0/0")
+            if rate not in ("0/0", "N/A"):
+                fps_frac = Fraction(rate)
+                if fps_frac > 0:
+                    nb = int(round(float(vs["duration"]) * float(fps_frac)))
+                    break
 
+    print(f"  Video: {vs['codec_name']} {vs['width']}x{vs['height']} fps={vs.get('avg_frame_rate')} nb_frames={nb}")
+    print(f"  Audio: {as_['codec_name']} {as_.get('sample_rate')}Hz ch={as_.get('channels')}")
     if vs["width"] != expected_w or vs["height"] != expected_h:
         errors.append(f"Resolution {vs['width']}x{vs['height']} != {expected_w}x{expected_h}")
     if expected_frames is not None and abs(nb - expected_frames) > 1:
@@ -225,31 +262,20 @@ def check_media(video_path: Path, expected_w: int, expected_h: int, expected_fra
     if str(as_.get("sample_rate")) != "48000":
         errors.append(f"Audio sample rate {as_.get('sample_rate')}Hz != 48000Hz")
 
-    eb = subprocess.run(
-        ["ffmpeg", "-hide_banner", "-nostdin", "-i", str(video_path), "-vn", "-af", "ebur128=peak=true", "-f", "null", "-"],
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
-    )
-    txt = eb.stderr
-    s_vals = [float(x) for x in re.findall(r"\bS:\s*([-\d.]+)", txt) if float(x) > -65.0]
-    idx = txt.rfind("Summary:")
-    summary = txt[idx:] if idx != -1 else txt
-    m_i = re.search(r"I:\s*([-\d.]+)\s*LUFS", summary)
-    m_lra = re.search(r"LRA:\s*([-\d.]+)\s*LU", summary)
-    m_tp = re.search(r"Peak:\s*([-\d.]+)\s*dBFS", summary)
-    if not (m_i and m_lra and m_tp):
-        errors.append(f"Could not parse ebur128 summary for {video_path}")
+    try:
+        m = measure_ebur128(video_path)
+    except ValueError as error:
+        errors.append(str(error))
         return
-    i_lufs, lra, tp = float(m_i.group(1)), float(m_lra.group(1)), float(m_tp.group(1))
-    s_min = min(s_vals) if s_vals else -70.0
-    s_max = max(s_vals) if s_vals else -70.0
-    print(f"  Loudness: I={i_lufs:.2f} LUFS (target -14 +/- 1.5), TP={tp:.2f} dBTP (<= -1.0), LRA={lra:.2f} LU, 3s=[{s_min:.1f}, {s_max:.1f}]")
-    if not (-15.5 <= i_lufs <= -12.5):
-        errors.append(f"Integrated loudness {i_lufs:.2f} LUFS outside [-15.5, -12.5]")
-    if tp > -1.0:
-        errors.append(f"True Peak {tp:.2f} dBTP exceeds -1.0 dBTP")
+    print(
+        f"  Loudness: I={m['integrated_lufs']:.2f} LUFS (target -14 +/- 1.5), "
+        f"TP={m['true_peak_dbtp']:.2f} dBTP (<= -1.0), LRA={m['lra_lu']:.2f} LU, "
+        f"3s=[{m['short_term_min_lufs']:.1f}, {m['short_term_max_lufs']:.1f}]"
+    )
+    if not (-15.5 <= m["integrated_lufs"] <= -12.5):
+        errors.append(f"Integrated loudness {m['integrated_lufs']:.2f} LUFS outside [-15.5, -12.5]")
+    if m["true_peak_dbtp"] > -1.0:
+        errors.append(f"True Peak {m['true_peak_dbtp']:.2f} dBTP exceeds -1.0 dBTP")
 
 
 def main() -> None:

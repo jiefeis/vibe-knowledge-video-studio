@@ -7,7 +7,7 @@
 1. [参考视频实操宝典](skills/vibe-knowledge-video/references/tutorial-playbook.md)定义三标杆、唯一场景选择矩阵与转场、拟音手法。
 2. [故事拆解与表达](skills/vibe-knowledge-video/references/anti-ppt-motion-guide.md)定义四种故事引擎、3 零件世界、术语与图表分流、四栏故事板及 `CameraRig`。
 3. [制作质量红线](skills/vibe-knowledge-video/references/craft-guide.md)定义制片规格、字幕与水印、量化音画与文献门槛。
-4. [四轨协作与验收](skills/vibe-knowledge-video/references/model-routing.md)定义席位、拓扑与验收门禁。
+4. [五轨协作与验收](skills/vibe-knowledge-video/references/model-routing.md)定义席位、拓扑与验收门禁。
 5. [配乐目录](assets/bgm/CATALOG.md)记录可用曲目、实测拍点和许可。
 
 ## 开拍确认
@@ -20,7 +20,7 @@
 | **④ 配乐** | `bgm-02` 单曲实测重拍，按场景选择矩阵确定能量与卡点策略。 |
 | **⑤ 字幕和拟音** | 不配音，底部宋体字幕与库内合成 WAV，按场景选择矩阵处理高亮或具身拟音。 |
 | **⑥ 视觉与分页** | 默认黑金博物与固定展签。按场景选皮肤和角标，用五种转场中的合适手法。 |
-| **⑦ 试片与验收** | 先做开头 10 秒试片，完成规定四轨实证并交用户拍板，再分幕推进。 |
+| **⑦ 试片与验收** | 先做开头 10 秒试片，完成规定五轨实证（宣传片必挂 Track 5）并交用户拍板，再分幕推进。 |
 
 告知用户「这 5 项已默认锁好，想改哪项提一句即可」。确认时同时记下当期故事引擎 I–IV、皮肤和角标、配乐策略，写码前完成故事板与开拍红队审稿。
 

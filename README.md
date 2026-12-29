@@ -53,7 +53,7 @@ python skills/vibe-knowledge-video/scripts/analyze_beats.py assets/bgm/new-track
 10 秒试片或终版出片后，在项目根目录运行自动化 Track 1 质检与视觉接触表脚本。
 
 ```sh
-python skills/vibe-knowledge-video/scripts/master_audio.py --audit-points assets/bgm/bgm-04-beauty-flow.mp3 --times 10,231.135,426.411
+python skills/vibe-knowledge-video/scripts/master_audio.py --audit-points assets/bgm/new-track.mp3 --times 10,60,120
 python skills/vibe-knowledge-video/scripts/track1_audit.py --studio studio --episode-src studio/src/episodes/example --video episodes/example/final.mp4 --expected-frames 1800
 python skills/vibe-knowledge-video/scripts/make_contact_sheet.py episodes/example/pilot-10s.mp4 --auto 8 --cols 4 --guides --out episodes/example/stills/contact-sheet.png
 ```
