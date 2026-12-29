@@ -252,14 +252,20 @@ def main():
             check_tsc(args.studio.resolve())
         fps, total = check_media(args.video.resolve(), args, errors) if args.video else (args.fps, None)
         if timeline:
-            data, strings, extra = {}, {}, []
+            data, strings, extra, declared = {}, {}, [], []
             if args.episode_src:
                 studio = args.studio or Path(__file__).resolve().parents[3] / "studio"
                 scan = scan_source(args.episode_src.resolve(), studio.resolve(), not args.timeline_json)
                 errors.extend(scan["errors"])
-                data, strings = scan["timeline"], scan["strings"]
+                data, strings, declared = scan["timeline"], scan["strings"], scan["declared"]
             if args.timeline_json:
                 data = json.loads(args.timeline_json.read_text(encoding="utf-8-sig"))
+                # A resolved export replaces the whole source timeline. Never silently
+                # discard transition or concept checks when only captions were exported.
+                if isinstance(data, dict):
+                    missing = sorted(set(declared) - data.keys())
+                    if missing:
+                        errors.append("--timeline-json missing declared arrays: " + ", ".join(missing))
             if args.t3_spec:
                 extra = json.loads(args.t3_spec.read_text(encoding="utf-8-sig"))
             check_timeline(data, strings, extra, args, fps, total, errors)

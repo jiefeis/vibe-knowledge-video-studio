@@ -7,7 +7,33 @@ const errors = [];
 const reviews = [];
 const strings = {};
 const timeline = {};
+const declared = new Set();
+const motion = new Set(['animation', 'animationName', 'transition', 'transitionProperty']);
+const disabled = /^(?:none|initial|unset|revert)?\s*(?:!\s*important)?$/i;
 const names = new Set(['CAPTIONS', 'TRANSITION_WINDOWS', 'T3_CONCEPTS']);
+
+// A tutorial may DISPLAY CSS as text. Only block motion instructions we
+// can tie to a style context. Contexts resolved at runtime need inspection.
+function inspectCSS(node, src, at, isText) {
+  if (isText) {
+    const declarations = /\b(?:animation(?:-name)?|transition(?:-property)?)\s*:([^;}]*)/gi;
+    if (!/@keyframes\b/i.test(node.text) &&
+        ![...node.text.matchAll(declarations)].some(([, value]) => !disabled.test(value.trim()))) return;
+    const element = ts.findAncestor(node, ts.isJsxElement);
+    const tag = element?.openingElement.tagName.getText(src);
+    if (tag === 'pre' || tag === 'code') return;
+    (tag === 'style' ? errors : reviews).push(at(node) + ' CSS animation/transition in text');
+    return;
+  }
+  if (!ts.isPropertyAssignment(node) || !motion.has(node.name.text)) return;
+  const value = node.initializer;
+  if (ts.isStringLiteralLike(value) && disabled.test(value.text.trim())) return;
+  const expression = node.parent.parent;
+  const inline = ts.isJsxExpression(expression) && ts.isJsxAttribute(expression.parent)
+    && expression.parent.name.text === 'style';
+  const explicit = ts.isStringLiteralLike(value) || ts.isTemplateExpression(value);
+  (inline && explicit ? errors : reviews).push(at(node) + ' check CSS ' + node.name.text);
+}
 
 // Accept only data. Executing timeline.ts would run arbitrary imports and depend
 // on the render environment. Computed timelines can supply a resolved JSON export.
@@ -41,14 +67,9 @@ for (const file of files) {
     errors.push(file + ': ' + ts.flattenDiagnosticMessageText(issue.messageText, ' '));
   }
   function visit(node) {
-    if (ts.isStringLiteralLike(node) || ts.isTemplateLiteralToken(node) || ts.isJsxText(node)) {
-      words.push(node.text);
-      if (/@keyframes\b|\btransition\s*:/.test(node.text)) errors.push(at(node) + ' CSS animation/transition');
-    }
-    if (ts.isPropertyAssignment(node) && node.name.text === 'transition') {
-      const css = ts.isStringLiteralLike(node.initializer) || ts.isTemplateExpression(node.initializer);
-      (css ? errors : reviews).push(at(node) + ' check transition property for CSS animation');
-    }
+    const isText = ts.isStringLiteralLike(node) || ts.isTemplateLiteralToken(node) || ts.isJsxText(node);
+    if (isText) words.push(node.text);
+    inspectCSS(node, src, at, isText);
     if (ts.isCallExpression(node)) {
       const name = node.expression.getText(src).replace(/\s/g, '');
       if (name === 'Math.random' || /(^|\.)setTimeout$/.test(name)) errors.push(at(node) + ' ' + name + '()');
@@ -67,14 +88,17 @@ for (const file of files) {
         errors.push(at(node) + ' pathLength and strokeDashoffset without strokeDasharray');
       }
     }
-    if (readTimeline && file === 'timeline.ts' && ts.isVariableDeclaration(node)
+    if (file === 'timeline.ts' && ts.isVariableDeclaration(node)
         && ts.isVariableStatement(node.parent.parent) && node.parent.parent.parent === src
-        && names.has(node.name.text) && node.initializer) {
+        && names.has(node.name.text)) {
       const key = node.name.text;
-      try {
-        timeline[key] = literal(node.initializer);
-      } catch {
-        errors.push(at(node) + ' ' + key + ' is computed or incomplete. Provide --timeline-json');
+      declared.add(key);
+      if (readTimeline) {
+        try {
+          timeline[key] = literal(node.initializer);
+        } catch {
+          errors.push(at(node) + ' ' + key + ' is computed or incomplete. Provide --timeline-json');
+        }
       }
     }
     ts.forEachChild(node, visit);
@@ -82,4 +106,4 @@ for (const file of files) {
   visit(src);
   strings[file] = words.join('\n');
 }
-process.stdout.write(JSON.stringify({errors, reviews, strings, timeline}));
+process.stdout.write(JSON.stringify({errors, reviews, strings, timeline, declared: [...declared]}));

@@ -45,9 +45,9 @@ python skills/vibe-knowledge-video/scripts/master_audio.py --spec episodes/demo/
 
 ## 4. 可运行的质检
 
-[track1_audit.py](../scripts/track1_audit.py) 按选择执行。`--studio` 只用本地安装的 TypeScript。`--episode-src` 检查子目录 TS/TSX 的常见非确定性调用、SVG 遗漏和字符串或 JSX 中的禁词。线性插值列为人工复核。它读取语法树，不执行剧集代码。别名、动态拼字、实拍图中的文字和实际显示时点仍要看画面。
+[track1_audit.py](../scripts/track1_audit.py) 按选择执行。`--studio` 只用本地安装的 TypeScript。`--episode-src` 检查子目录 TS/TSX 的常见非确定性调用、SVG 遗漏和字符串或 JSX 中的禁词。线性插值列为人工复核。它读取语法树，不执行剧集代码。直接写在 JSX 内联样式和样式表里的计时动画会阻断检查。教程里展示的代码示例可保留，动态样式和无法判断用途的字符串需人工复查。别名、动态拼字、实拍图中的文字和实际显示时点仍要看画面。
 
-时间轴可在 `timeline.ts` 声明同名常量数组。含计算表达式时，由可信工程在渲染时导出同版 JSON，用 `--timeline-json` 传入。`TRANSITION_WINDOWS` 只列确实不能压字的窗口。`T3_CONCEPTS` 用于先演后名。无需检查的可选数组可省略，明确无字幕写 `CAPTIONS: []`。
+时间轴可在 `timeline.ts` 声明同名常量数组。含计算表达式时，由可信工程在渲染时导出同版 JSON，用 `--timeline-json` 传入。`TRANSITION_WINDOWS` 只列确实不能压字的窗口。`T3_CONCEPTS` 用于先演后名。同时提供源码与 JSON 时，JSON 要带上顶层 `timeline.ts` 已直接声明的这些表，避免只导出字幕后失去转场与命名检查。未声明的可选表可省略。确认为空的表写 `[]`，例如 `CAPTIONS: []`。
 
 ```json
 {
@@ -78,7 +78,7 @@ python skills/vibe-knowledge-video/scripts/make_contact_sheet.py episodes/demo/p
 只准改动部分画面时，在分辨率、时间轴和声音应一致的两个短片上运行 [check_revision.py](../scripts/check_revision.py)。例如仅允许第 24 到 47 帧和第 96 到 119 帧变化。
 
 ```sh
-python skills/vibe-knowledge-video/scripts/check_revision.py episodes/demo/before.mp4 episodes/demo/after.mp4 --allow 24:48 --allow 96:120
+python skills/vibe-knowledge-video/scripts/check_revision.py episodes/demo/before.mp4 episodes/demo/after.mp4 --allow 24:48 --allow 96:120 --require-each
 ```
 
-核对实际改动区间，包含首尾接缝。内嵌和外置字幕轨另查文件与时码，烧录字幕在允许变动的帧内仍须目检。工具比较第一路画面的解码像素、时间戳、帧时长、常见色彩标记与最多一路音频的解码 PCM。无需解码音频的场景可给两份都无声的底片。严格比较在无关区域被重新压缩时也会报差，不能据此断言表演变了。不同景别、时长、升规格或重新混音时，按共同事件做同帧对照，另查授权变动的部分。最后按[审片流程](model-routing.md)验收实际交付文件。
+`--allow` 限制可改范围。某段完全没有画面变化时，默认标为 `REVIEW`。上例加了 `--require-each`，要求两个区间各有至少一帧变化，任一段原样沿用就会报错。用互不重叠的范围列出不同镜头。重编码也能引起像素变化，仍需核对改动内容和首尾接缝。内嵌和外置字幕轨另查文件与时码，烧录字幕在允许变动的帧内仍须目检。工具比较第一路画面的解码像素、时间戳、帧时长、常见色彩标记与最多一路音频的解码 PCM。无需解码音频的场景可给两份都无声的底片。严格比较在无关区域被重新压缩时也会报差，不能据此断言表演变了。不同景别、时长、升规格或重新混音时，按共同事件做同帧对照，另查授权变动的部分。最后按[审片流程](model-routing.md)验收实际交付文件。

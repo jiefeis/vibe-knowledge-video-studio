@@ -70,6 +70,51 @@ class Source(Cases):
                      "strokeDasharray", "linear", "RAG"):
             self.assertIn(flag, text)
 
+    def test_teaching_css_is_not_running_css(self):
+        file = self.d / "Lesson.tsx"
+        args = ("--episode-src", self.d)
+        file.write_text("""
+          const example = <code>{".line { transition: color 1s }"}</code>;
+          const text = <pre>{"@keyframes slide {}"}</pre>;
+          const staticLabel = <div style={{transition:"none",animation:"none"}} />;
+          const event = {transition: "fade"};
+          const reset = <style>{".title {animation: none; transition: none !important}"}</style>;
+        """, encoding="utf-8")
+        self.audit(*args, ok=True)
+        for snippet in [
+            '<div style={{animation:"spin 1s linear infinite"}} />',
+            '<div style={{transition:"color 180ms"}} />',
+            '<div style={{animation:`spin ${seconds}s linear`}} />',
+            '<style>{".line { animation: spin 1s }"}</style>',
+            '<style>{`@keyframes slide {}`}</style>',
+        ]:
+            with self.subTest(snippet=snippet):
+                file.write_text("const scene = " + snippet, encoding="utf-8")
+                self.assertIn("CSS", self.audit(*args))
+
+    def test_resolved_timeline_preserves_declared_checks(self):
+        (self.d / "timeline.ts").write_text("""
+          export const CAPTIONS=build();
+          export const TRANSITION_WINDOWS=[[30,34]];
+          export const T3_CONCEPTS=[{term:"force",evidenceFrame:45,firstNamedFrame:46}];
+        """, encoding="utf-8")
+        file = self.d / "resolved.json"
+        args = ("--episode-src", self.d, "--timeline-json", file)
+        data = {"CAPTIONS": [{"from": 0, "to": 90, "text": "force"}]}
+        file.write_text(json.dumps(data))
+        result = self.audit(*args)
+        for name in ("T3_CONCEPTS", "TRANSITION_WINDOWS"):
+            self.assertIn(name, result)
+        data.update(TRANSITION_WINDOWS=[[30, 34]], T3_CONCEPTS=[
+            dict(term="force", evidenceFrame=45, firstNamedFrame=46)])
+        file.write_text(json.dumps(data))
+        result = self.audit(*args)
+        self.assertIn("overlaps", result)
+        self.assertIn("before F46", result)
+        data["CAPTIONS"][0].update({"from": 46, "to": 136})
+        file.write_text(json.dumps(data))
+        self.audit(*args, ok=True)
+
     def test_json_rate_and_unknown_source(self):
         file = self.d / "resolved.json"
         file.write_text('{"fps":24,"CAPTIONS":[{"from":0,"to":72,"text":"ok"}]}', encoding="utf-8")
@@ -228,6 +273,21 @@ class Media(Cases):
         file = self.d / "timing.json"
         file.write_text('{"CAPTIONS":[{"from":0,"to":25,"text":"ok"}]}')
         self.assertIn("outside", self.audit(*args, "--min-seconds", "1", "--timeline-json", file))
+
+    def test_revision_each_requested_window(self):
+        old = self.make_video("base.mkv")
+        new = self.make_video("first-only.mkv", "drawbox=w=24:h=24:c=white:t=fill:enable='eq(n,5)'")
+        args = ("check_revision.py", old, new)
+        windows = ("--allow", "3:6", "--allow", "6:8")
+        self.assertIn("[6,8)", self.cli(*args, *windows, ok=True))
+        self.assertIn("[6,8)", self.cli(*args, *windows, "--require-each"))
+        self.assertIn("allow", self.cli(*args, "--require-each"))
+        report = self.cli(*args, "--allow", "6:8", "--require-each")
+        self.assertIn("outside allowed frames: [5,6)", report)
+        self.assertIn("No decoded picture change in [6,8)", report)
+        self.cli(*args, "--allow", "5:6", "--require-each", ok=True)
+        both = self.make_video("both.mkv", "drawbox=w=24:h=24:c=white:t=fill:enable='between(n,5,6)'")
+        self.cli("check_revision.py", old, both, *windows, "--require-each", ok=True)
 
     def test_revision(self):
         base = self.make_video("base.mkv")

@@ -65,7 +65,7 @@ def fingerprint(path):
     return image, frames, (sound, samples)
 
 
-def compare(before, after, allowed):
+def compare(before, after, allowed, *, require_each=False):
     base, left, old_audio = fingerprint(before)
     new, right, new_audio = fingerprint(after)
     if base != new:
@@ -82,12 +82,20 @@ def compare(before, after, allowed):
             changed.append(i)
     print(f"Changed decoded video frames ({len(changed)}/{len(left)}): {ranges(changed)}")
     outside = [i for i in changed if not any(start <= i < end for start, end in allowed)]
-    if allowed and not changed:
-        print("[REVIEW] No decoded picture change. Confirm the intended revision was exported.")
+    untouched = [f"[{a},{b})" for a, b in allowed if not any(a <= i < b for i in changed)]
+    failures = []
     if old_audio != new_audio:
-        raise ValueError("locked audio changed (format, timing or decoded PCM)")
+        failures.append("locked audio changed (format, timing or decoded PCM)")
     if outside:
-        raise ValueError(f"outside allowed frames: {ranges(outside)}")
+        failures.append(f"outside allowed frames: {ranges(outside)}")
+    if untouched:
+        note = "No decoded picture change in " + " ".join(untouched)
+        if require_each:
+            failures.append(note)
+        else:
+            print(f"[REVIEW] {note}. Confirm the intended revision was exported.")
+    if failures:
+        raise ValueError(". ".join(failures))
     print("[PASS] Locked frames and timing match. Audio " + ("matches." if old_audio[0] else "absent in both."))
 
 
@@ -96,9 +104,13 @@ def main():
     parser.add_argument("before", type=Path)
     parser.add_argument("after", type=Path)
     parser.add_argument("--allow", type=interval, action="append", default=[], metavar="START:END")
+    parser.add_argument("--require-each", action="store_true",
+                        help="Require at least one changed decoded picture in every --allow interval")
     args = parser.parse_args()
+    if args.require_each and not args.allow:
+        parser.error("--require-each needs at least one --allow interval")
     try:
-        compare(args.before.resolve(), args.after.resolve(), args.allow)
+        compare(args.before.resolve(), args.after.resolve(), args.allow, require_each=args.require_each)
     except (OSError, ValueError, KeyError, ZeroDivisionError) as error:
         parser.error(str(error))
 
