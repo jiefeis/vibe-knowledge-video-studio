@@ -1,94 +1,250 @@
-"""Minimal self-checks for track1_audit.py and master_audio.py (stdlib only, no private assets)."""
+"""Run with python test_scripts.py after npm ci in studio. Uses disposable fixtures only."""
 
-from __future__ import annotations
-
+from array import array
+from contextlib import redirect_stdout
+import io
 import json
 from pathlib import Path
+import random
+import shutil
+import subprocess
+import sys
 import tempfile
+import unittest
+import wave
 
-import master_audio
-import track1_audit
+import master_audio as audio
+from media_probe import video_info
 
-
-def test_track1_parser_edge_cases() -> None:
-    # 1) strip_comments must preserve https:// inside strings while removing trailing // comments
-    src = 'const url = "https://example.com"; // comment with Math.random()\nconst x = Math.random();'
-    cleaned = track1_audit.strip_comments(src)
-    assert "https://example.com" in cleaned and "Math.random()" in cleaned
-
-    # 2) ASCII banned term word boundary: RAG must not flag DRAG, must flag RAG系统
-    assert not track1_audit.term_matches("RAG", "const DRAG = 1;")
-    assert track1_audit.term_matches("RAG", "const label = 'RAG系统';")
-
-    with tempfile.TemporaryDirectory() as tmp:
-        ep = Path(tmp)
-        (ep / "scenes").mkdir()
-        (ep / "scenes" / "Bad.tsx").write_text(
-            'const u = "https://ok.dev";\n'
-            'const a = interpolate(localFrame, [0, 30], [0, 1]);\n'
-            'const b = interpolate(frame, [0, 30], [0, 1], {easing});\n'
-            'const c = Easing.sine;\n'
-            'const s = "<path pathLength={1} strokeDashoffset={a} />";\n',
-            encoding="utf-8",
-        )
-        (ep / "timeline.ts").write_text(
-            "export const TRANSITION_WINDOWS = [{from: 100, to: 110}] as const;\n"
-            "export const T3_CONCEPTS = [{term: '拐点', evidenceFrame: 200, firstNamedFrame: 150}] as const;\n"
-            "export const CAPTIONS = [\n"
-            "  {from: 10, to: 105, segments: [{text: '前段'}, {text: '重叠窗'}]},\n"
-            "  {from: 120, to: 180, text: '停留太短'},\n"
-            "] as const;\n",
-            encoding="utf-8",
-        )
-        errs: list[str] = []
-        track1_audit.check_static_source(ep, ["RAG"], [], errs)
-        track1_audit.check_timeline(ep / "timeline.ts", [], errs)
-        joined = "\n".join(errs)
-        assert "scenes/Bad.tsx: bare linear interpolate" in joined, joined
-        assert "Easing.sine" in joined, joined
-        assert "without strokeDasharray" in joined, joined
-        assert "overlaps transition [100,110) by 5f" in joined, joined
-        assert "dwell 60f < 90f" in joined, joined
-        assert "firstNamedFrame (150) <= evidenceFrame (200)" in joined, joined
-        assert len(errs) == 6, f"Expected 6 exact errors (shorthand {{easing}} must pass), got {len(errs)}:\n{joined}"
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[2]
 
 
-def test_master_audio_edge_cases() -> None:
-    repo_root = Path(__file__).resolve().parents[3]
-    sample_wav = repo_root / "assets" / "sfx" / "glockenspiel_chime.wav"
-    assert sample_wav.is_file(), f"Expected repo SFX sample at {sample_wav}"
+class Cases(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.d = Path(tmp.name)
+        logs = redirect_stdout(io.StringIO())
+        logs.__enter__()
+        self.addCleanup(logs.__exit__, None, None, None)
 
-    with tempfile.TemporaryDirectory() as tmp:
-        td = Path(tmp)
-        # Duration whose 48kHz sample count is NOT divisible by 48 (480015 % 48 == 15) tests EOF fade-out fix.
-        spec_path = td / "spec.json"
-        out_bgm = td / "bgm.wav"
-        out_mix = td / "mix.wav"
-        spec = {
-            "source_bgm": str(sample_wav),
-            "fps": 30,
-            "duration_sec": 1.0003125,
-            "target_lufs": -14.0,
-            "ceiling_dbtp": -1.6,
-            "fade_in_sec": 0.05,
-            "fade_out_start_sec": 0.7,
-            "segments": [
-                {"src_start_sec": 0.0, "out_start_sec": 0.0, "duration_sec": 0.5},
-                {"src_start_sec": 0.0, "out_start_sec": 0.5, "duration_sec": 0.5003125, "crossfade_sec": 0.05},
-            ],
-            "sfx": [{"file": str(sample_wav), "frame": 6, "volume": 0.35}],
-        }
-        spec_path.write_text(json.dumps(spec), encoding="utf-8")
-        master_audio.build_from_spec(spec_path, out_bgm, out_mix, None)
-        pcm = master_audio.decode_48k_s16(out_bgm)
-        # Final 20 stereo samples must be near-zero after fade-out (no partial-block EOF click!)
-        tail_peak = max(abs(x) for x in pcm[-40:])
-        assert tail_peak < 200, f"EOF fade-out click detected: tail_peak={tail_peak}"
-        stats = master_audio.measure_ebur128(out_mix)
-        assert stats["true_peak_dbtp"] <= -1.0, stats
+    def cli(self, script, *args, ok=False):
+        result = subprocess.run([sys.executable, HERE / script, *args], capture_output=True,
+                                encoding="utf-8", errors="replace")
+        log = result.stdout + result.stderr
+        self.assertNotIn("Traceback", log)
+        self.assertEqual(result.returncode == 0, ok, log)
+        return log
+
+    def audit(self, *args, **kwargs):
+        return self.cli("track1_audit.py", *args, **kwargs)
+
+
+class Source(Cases):
+    def test_nothing_selected(self):
+        self.assertNotIn("PASSED", self.audit())
+        self.audit("--expected-frames", "2")
+        self.audit("--banned-terms", "RAG")
+        self.audit("--episode-src", self.d, "--fps", "0/0")
+
+    def test_static_source(self):
+        (self.d / "scenes").mkdir()
+        file = self.d / "scenes" / "Scene.tsx"
+        file.write_text("""
+          const url = "https://example.com"; // Math.random()
+          const DRAG = interpolate(frame, [0, 30], [0, 1], {easing});
+          const label = "setTimeout()"; /* Easing.sine */
+        """, encoding="utf-8")
+        args = ("--episode-src", self.d, "--banned-terms", "RAG")
+        self.assertIn("SKIP", self.audit(*args, ok=True))
+        file.write_text("""
+          const a = interpolate(localFrame, [0, 1], [0, 3]);
+          const b = Easing.sine;
+          const element = <path pathLength={1} strokeDashoffset={a} />;
+          const label = "RAG系统";
+          setTimeout(() => Math.random(), 2);
+        """, encoding="utf-8")
+        text = self.audit(*args)
+        for flag in ("scenes/Scene.tsx", "Math.random", "setTimeout", "Easing.sine",
+                     "strokeDasharray", "linear", "RAG"):
+            self.assertIn(flag, text)
+
+    def test_json_rate_and_unknown_source(self):
+        file = self.d / "resolved.json"
+        file.write_text('{"fps":24,"CAPTIONS":[{"from":0,"to":72,"text":"ok"}]}', encoding="utf-8")
+        self.audit("--timeline-json", file, ok=True)
+        self.audit("--timeline-json", file, "--fps", "30")
+        self.audit("--timeline-json", file, "--banned-terms", "ok")
+        rules = self.d / "t3.json"
+        rules.write_text('[{"term":"Z","evidence_frame":0,"first_named_frame":1,"forbidden_files":["missing.tsx"]}]')
+        self.assertIn("missing.tsx", self.audit("--timeline-json", file, "--t3-spec", rules))
+
+    def test_timeline(self):
+        file = self.d / "timeline.ts"
+        args = ("--episode-src", self.d)
+        file.write_text("""
+          export const TRANSITION_WINDOWS = [{from: 100, to: 110}] as const;
+          export const T3_CONCEPTS = [{term: '拐点', evidenceFrame: 200, firstNamedFrame: 150}];
+          export const CAPTIONS = [
+            {from: 10, to: 105, segments: [{text: '前段'}, {text: '重叠窗'}]},
+            {from: 120, to: 180, text: '停留太短'},
+          ] as const;
+        """, encoding="utf-8")
+        result = self.audit(*args)
+        for flag in ("overlaps", "5f", "60f", "90f", "evidence"):
+            self.assertIn(flag, result)
+
+    def test_timing_at_24fps_and_early_term(self):
+        file = self.d / "timeline.ts"
+        file.write_text("""
+          export const TRANSITION_WINDOWS = [[72,78]];
+          export const CAPTIONS = [{from:0,to:72,segments:[{text:'A'},{text:'B'}]}];
+        """, encoding="utf-8")
+        args = ("--episode-src", self.d, "--fps", "24")
+        self.audit(*args, ok=True)
+        self.assertIn("exceeds", self.audit(*args, "--max-chars", "1"))
+        with file.open("a", encoding="utf-8") as f:
+            f.write("export const T3_CONCEPTS = [{term:'AB',evidenceFrame:8, firstNamedFrame:9}];")
+        self.assertIn("AB", self.audit(*args))
+
+    def test_computed_data_never_silently_dropped(self):
+        file = self.d / "timeline.ts"
+        file.write_text("""export const CAPTIONS=[
+          {from:0,to:90,text:'readable'}, {from:90,to:last,text:makeText()}
+        ];""", encoding="utf-8")
+        self.assertIn("CAPTIONS", self.audit("--episode-src", self.d))
+        expanded = self.d / "export.json"
+        expanded.write_text('{"CAPTIONS":[{"from":0,"to":90,"text":"ok"}]}', encoding="utf-8")
+        self.audit("--episode-src", self.d, "--timeline-json", expanded, ok=True)
+        rules = self.d / "t3.json"
+        rules.write_text('[{"term":"ok","evidence_frame":0,"first_named_frame":1}]', encoding="utf-8")
+        self.assertIn("ok", self.audit("--timeline-json", expanded, "--t3-spec", rules))
+        expanded.write_text('{"CAPTIONS":[{"from":0,"to":-1,"text":"bad"}]}', encoding="utf-8")
+        self.audit("--timeline-json", expanded)
+
+
+class Audio(Cases):
+    def setUp(self):
+        super().setUp()
+        self.src = self.d / "input.wav"
+        self.cue = self.d / "cue.wav"
+        self.spec = self.d / "spec.json"
+        self.bgm, self.mix = self.d / "bgm.wav", self.d / "mix.wav"
+        for dst, name in [(self.src, "glockenspiel_chime"), (self.cue, "wood_tap")]:
+            shutil.copyfile(ROOT / "assets" / "sfx" / (name + ".wav"), dst)
+        self.write_spec()
+
+    def write_spec(self, **options):
+        data = dict(source_bgm=self.src.name, fps=30, duration_sec=0.7,
+                    sfx=[{"file": self.cue.name, "frame": 6}])
+        self.spec.write_text(json.dumps({**data, **options}), encoding="utf-8")
+
+    def test_output_aliases(self):
+        original = {p: p.read_bytes() for p in [self.src, self.cue, self.spec]}
+        for paths in [(self.cue, None, None), (self.bgm, self.spec, None),
+                      (self.bgm, self.mix, self.src), (self.bgm, self.mix, self.mix)]:
+            with self.subTest(paths=paths), self.assertRaisesRegex(ValueError, "distinct"):
+                audio.build_from_spec(self.spec, *paths)
+        for p, prev in original.items():
+            self.assertEqual(p.read_bytes(), prev)
+
+    def test_failed_build_preserves_outputs(self):
+        self.bgm.write_bytes(b"before")
+        self.mix.write_bytes(b"previous")
+        self.cue.unlink()
+        with self.assertRaises(ValueError):
+            audio.build_from_spec(self.spec, self.bgm, self.mix, None)
+        self.assertEqual(self.bgm.read_bytes(), b"before")
+        self.assertEqual(self.mix.read_bytes(), b"previous")
+        self.write_spec(duration_sec=3, sfx=[])
+        with self.assertRaises(ValueError):
+            audio.build_from_spec(self.spec, self.bgm, None, None)
+
+    def test_late_failure_leaves_existing_master_and_grid(self):
+        # The clip is measurable, but too short for a steady beat estimate.
+        self.write_spec(duration_sec=0.5, sfx=[])
+        grid = self.d / "old.json"
+        grid.write_bytes(b"saved grid")
+        self.bgm.write_bytes(b"saved master")
+        with self.assertRaisesRegex(ValueError, "pulse"):
+            audio.build_from_spec(self.spec, self.bgm, None, grid)
+        self.assertEqual(self.bgm.read_bytes(), b"saved master")
+        self.assertEqual(grid.read_bytes(), b"saved grid")
+
+    def test_right_only_lag_and_silence(self):
+        pcm = array("h", [0]) * (2 * audio.SR)
+        rng = random.Random(2)
+        for n in range(1, len(pcm), 2):
+            pcm[n] = rng.randrange(-6000, 6000)
+        with wave.open(str(self.src), "wb") as f:
+            f.setparams((2, 2, audio.SR, 0, "NONE", ""))
+            if sys.byteorder != "little":
+                pcm.byteswap()
+            f.writeframes(pcm.tobytes())
+        ref = audio.decode_48k_s16(self.src)
+        self.assertEqual(audio.verify_zero_offset(ref, self.src, 1), 0)
+        self.assertEqual(audio.verify_zero_offset(ref[10:], self.src, 1), 5)
+        self.assertIsNone(audio.verify_zero_offset(array("h", [0]) * len(ref), self.src, 1))
+        self.assertIsNone(audio.verify_zero_offset(ref, self.src, 0.05))
+
+    def test_eof_and_calibration(self):
+        self.write_spec(duration_sec=1.0003125, fade_in_sec=0.05, fade_out_start_sec=0.7,
+                        segments=[dict(src_start_sec=0, out_start_sec=0, duration_sec=0.5),
+                                  dict(src_start_sec=0, out_start_sec=0.5, duration_sec=0.5003125, crossfade_sec=0.05)])
+        audio.build_from_spec(self.spec, self.bgm, self.mix, None)
+        pcm = audio.decode_48k_s16(self.bgm)
+        self.assertEqual(len(pcm), 2 * 48015)
+        self.assertLess(max(abs(x) for x in pcm[-40:]), 200)
+        stats = audio.measure_ebur128(self.mix)
+        self.assertLessEqual(stats["true_peak_dbtp"], -1.6)
+        self.assertAlmostEqual(stats["integrated_lufs"], -14.0, delta=1.5)
+
+
+class Media(Cases):
+    def make_video(self, name, vf="null", audio_filter=None, fps=24):
+        path = self.d / name
+        sound = ["-f", "lavfi", "-i", audio_filter] if audio_filter else []
+        subprocess.run(["ffmpeg", "-v", "error", "-nostdin", "-f", "lavfi", "-i",
+                        f"color=s=64x96:r={fps}:d=1", *sound, "-vf", vf,
+                        "-c:v", "ffv1", "-c:a", "pcm_s16le", path], check=True)
+        return path
+
+    def test_media(self):
+        self.assertEqual(video_info(dict(width=4, height=8, avg_frame_rate="0/0", r_frame_rate="24/1"))[1], 24)
+        bad = self.make_video("mono.mkv", audio_filter="anoisesrc=r=48000:a=0.24:s=3:d=1")
+        log = self.audit("--video", bad, "--width", "64", "--height", "96", "--expected-frames", "24")
+        for word in ("AAC", "stereo", "H.264"):
+            self.assertIn(word, log)
+
+    def test_silent_clip_and_locked_captions(self):
+        movie = self.d / "silent.mp4"
+        subprocess.run(["ffmpeg", "-v", "error", "-nostdin", "-f", "lavfi", "-i",
+                        "color=s=64x96:r=24:d=1", "-c:v", "libx264", movie], check=True)
+        args = ("--video", movie, "--width", "64", "--height", "96", "--audio", "silent")
+        self.audit(*args, "--expected-frames", "24", ok=True)
+        self.audit(*args, "--expected-frames", "23")
+        self.audit(*args, "--fps", "30")
+        file = self.d / "timing.json"
+        file.write_text('{"CAPTIONS":[{"from":0,"to":25,"text":"ok"}]}')
+        self.assertIn("outside", self.audit(*args, "--min-seconds", "1", "--timeline-json", file))
+
+    def test_revision(self):
+        base = self.make_video("base.mkv")
+        edit = self.make_video("edit.mkv", "drawbox=w=24:h=24:c=white:t=fill:enable='between(n,5,9)'")
+        sound = self.make_video("audio.mkv", audio_filter="anullsrc=r=48000:d=1")
+        def check(*args, **kwargs):
+            return self.cli("check_revision.py", base, *args, **kwargs)
+        self.assertIn("[5,10)", check(edit, "--allow", "5:10", ok=True))
+        self.assertIn("[9,10)", check(edit, "--allow", "5:9"))
+        self.assertIn("audio", check(sound))
+        altered = self.make_video("other.mkv", audio_filter="anoisesrc=r=48000:s=4:d=1")
+        self.assertIn("audio", self.cli("check_revision.py", sound, altered))
+        shifted = self.make_video("pts.mkv", "setpts=PTS+1")
+        self.assertIn("PTS", check(shifted))
+        self.assertIn("frame count", check(self.make_video("short.mkv", fps=20)))
+        check(base, "--allow", "0:25")
 
 
 if __name__ == "__main__":
-    test_track1_parser_edge_cases()
-    test_master_audio_edge_cases()
-    print("ALL PONYTAIL SELF-TESTS PASSED!")
+    unittest.main(verbosity=2)

@@ -1,13 +1,12 @@
 """Build a PNG contact sheet from zero-based video frame numbers."""
 
 import argparse
-import json
-import subprocess
-from fractions import Fraction
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from PIL import Image, ImageDraw, ImageFont
+
+from media_probe import probe_media, run_tool, video_info
 
 
 def positive_int(value):
@@ -31,54 +30,12 @@ def frame_specs(value):
     return frames
 
 
-def run_tool(command, *, cwd=None):
-    try:
-        result = subprocess.run(
-            command, cwd=cwd, check=True, capture_output=True,
-            encoding="utf-8", errors="replace",
-        )
-    except FileNotFoundError:
-        raise ValueError(f"{command[0]} could not be launched. Check PATH.") from None
-    except subprocess.CalledProcessError as error:
-        detail = error.stderr.strip() or f"exit code {error.returncode}"
-        raise ValueError(f"{command[0]} failed. {detail}") from None
-    return result.stdout
-
-
 def probe_video(video):
-    probe = [
-        "ffprobe", "-v", "error", "-select_streams", "V:0", "-of", "json",
-        "-show_entries",
-        "stream=width,height,avg_frame_rate,r_frame_rate,nb_frames,nb_read_frames"
-        ":stream_side_data=rotation",
-    ]
-    for options, count_key in (([], "nb_frames"), (["-count_frames"], "nb_read_frames")):
-        streams = json.loads(run_tool([*probe, *options, str(video)]))["streams"]
-        if not streams:
-            raise ValueError("input contains no video stream")
-        stream = streams[0]
-        count_text = stream.get(count_key, "")
-        total_frames = int(count_text) if count_text.isdecimal() else 0
-        if total_frames:
-            break
-    else:
-        raise ValueError("input video contains no decodable frames")
-
-    for key in ("avg_frame_rate", "r_frame_rate"):
-        rate = stream.get(key, "0/0")
-        if rate not in ("0/0", "N/A") and Fraction(rate) > 0:
-            fps = Fraction(rate)
-            break
-    else:
-        raise ValueError("could not determine a positive video frame rate")
-
-    width, height = stream["width"], stream["height"]
-    for data in stream.get("side_data_list", []):
-        if int(data.get("rotation", 0)) % 180 == 90:
-            width, height = height, width
-            break
-
-    return total_frames, fps, (width, height)
+    for count in (False, True):
+        info = video_info(probe_media(video, count=count)[0], count=count)
+        if info[0]:
+            return info
+    raise ValueError("input video contains no decodable frames")
 
 
 def extract_frames(video, frame_numbers, tile_width, work_dir):
