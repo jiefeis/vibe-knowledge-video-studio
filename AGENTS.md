@@ -1,27 +1,15 @@
-# 视频制作项目 · 默认制片规约（VIDEO-ROUTING v2.2 / Skill v2.7）
+# 视频制作项目 · Skill v2.9 / VIDEO-ROUTING v2.4
 
-本规约在本项目每个新会话生效。制作新片时加载 [vibe-knowledge-video](skills/vibe-knowledge-video/SKILL.md)，写 Remotion 代码时同时使用 [remotion-best-practices](https://github.com/remotion-dev/skills/tree/a3f4098a2afd0e13f6a6f8c8760e275f75457ea9/skills/remotion-best-practices)。
+制作、审看或修订视频时使用 [vibe-knowledge-video](skills/vibe-knowledge-video/SKILL.md)。写 Remotion 代码时配合 [remotion-best-practices](https://github.com/remotion-dev/skills/tree/a3f4098a2afd0e13f6a6f8c8760e275f75457ea9/skills/remotion-best-practices)。先读对应任务的章节，按用户最新约定执行。
 
-## 开拍必读
+## 选对入口
 
-1. [参考视频实操宝典](skills/vibe-knowledge-video/references/tutorial-playbook.md)定义三标杆、唯一场景选择矩阵与转场、拟音手法。
-2. [故事拆解与表达](skills/vibe-knowledge-video/references/anti-ppt-motion-guide.md)定义四种故事引擎、3 零件世界、术语与图表分流、四栏故事板及 `CameraRig`。
-3. [制作质量红线](skills/vibe-knowledge-video/references/craft-guide.md)定义制片规格、字幕与水印、量化音画与文献门槛。
-4. [四轨协作与验收](skills/vibe-knowledge-video/references/model-routing.md)定义席位、拓扑与验收门禁。
-5. [配乐目录](assets/bgm/CATALOG.md)记录可用曲目、实测拍点和许可。
+- **新片**先确定受众和要让人看懂、感受或选择的事。知识讲解与产品成果片查[故事与图表](skills/vibe-knowledge-video/references/anti-ppt-motion-guide.md)，风格与拍点查[场景手法](skills/vibe-knowledge-video/references/tutorial-playbook.md)。素材不足时说明缺的证据，不把宣传目标当成实测。
+- **人物、运镜、自然运动或局部修订**查[动作与连续性](skills/vibe-knowledge-video/references/continuity.md)。固定基准和允许改动的范围。同一症状多次出现先查共同原因。用户只要求诊断时，保留原工程。
+- **审看与交付**按[制作与检查](skills/vibe-knowledge-video/references/craft-guide.md)和[五轨验收](skills/vibe-knowledge-video/references/model-routing.md)核对实际成片。每次新成片或修订都安排未参与制作的人独立看完整片，先记录首看，再提示定点复验。报告写明版本、时码和未测项。
 
-## 开拍确认
+## 没有其他约定时
 
-先核对 **① 选题与核心问题**、**② 知识素材或先查证起草的授权**。缺哪项就问哪项。选题三问见制作质量红线，查证和分镜进入 `notes/sources.md` 与 `notes/treatment.md`。用户点名新配乐或参考图时，先取得缺少的本地素材。
+常规知识片可从 16:9、1080p、30 fps、无配音中文字幕和约 10 秒试片起步。对外成果片加做目标受众首看。先看 [配乐目录](assets/bgm/CATALOG.md)中的来源与授权说明。音乐可用时按实测拍点剪辑，现场声为主时锁动作与接触音。构图、时长、配乐和试片位置随任务调整。沿用已有项目的规格与验收约定。
 
-| 项目 | 默认配置 |
-|---|---|
-| **③ 规格** | Remotion 16:9 横屏，帧率和片长按制作质量红线。 |
-| **④ 配乐** | `bgm-02` 单曲实测重拍，按场景选择矩阵确定能量与卡点策略。 |
-| **⑤ 字幕和拟音** | 不配音，底部宋体字幕与库内合成 WAV，按场景选择矩阵处理高亮或具身拟音。 |
-| **⑥ 视觉与分页** | 默认黑金博物与固定展签。按场景选皮肤和角标，用五种转场中的合适手法。 |
-| **⑦ 试片与验收** | 先做开头 10 秒试片，完成规定四轨实证并交用户拍板，再分幕推进。 |
-
-告知用户「这 5 项已默认锁好，想改哪项提一句即可」。确认时同时记下当期故事引擎 I–IV、皮肤和角标、配乐策略，写码前完成故事板与开拍红队审稿。
-
-封片按四轨协作与验收手册执行。量化和审片须附实证，画面问题定位到帧，独立红队按手册触发。成片和 `publish.md` 归档到 `episodes/<ep-slug>/`。
+个人或业务素材、成片、评审与授权记录留在本地 `episodes/<ep-slug>/`。公开提交只放通用方法、工具与可公开的合成测试材料。

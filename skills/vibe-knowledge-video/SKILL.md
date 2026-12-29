@@ -1,43 +1,43 @@
 ---
 name: vibe-knowledge-video
 description: >-
-  Use this skill whenever the user asks to create a knowledge explainer video,
-  "Vibe 知识大赏" style video, Remotion animated science/history/concept video,
-  or says "我要做视频 / 帮我做一条视频". Enforces a mandatory item-by-item intake
-  confirmation gate (explicitly asking for every missing item before coding),
-  fact-checking, anti-template treatment, beat-synced timeline locking,
-  procedural SFX synthesis, museum-grade visual craft, and a 10-second
-  pilot-first Remotion production workflow.
+  Plan, create, revise or review knowledge explainers, product demos,
+  public-facing showcases and narrative animations, especially Remotion videos.
+  Use for Vibe 知识大赏、科普短片、成果宣传片、剧情动画、分镜、审片、
+  动效不自然、同帧对照、只改某一镜或锁定成片后导出。
 ---
 
-# Vibe 知识大赏视频制作技能（v2.7）
+# Vibe 视频制作与修订 · v2.9
 
-在当前项目中制作知识短片。开拍前阅读项目 `AGENTS.md`、`assets/bgm/CATALOG.md` 和以下手册。写 Remotion 代码时配合 `remotion-best-practices`。
+先读项目内适用的 `AGENTS.md` 和用户最新要求。区分新片、局部修订、只审不改、按已确认版交付。只审时给时码和证据。只改一处时从该处和相邻镜头开始，保留其他已确认内容。
 
-- [故事与表达](./references/anti-ppt-motion-guide.md)涵盖故事引擎 I–IV、3 零件世界、术语分流、9 类图表和四栏故事板。
-- [参考与场景选择](./references/tutorial-playbook.md)收录三个标杆和皮肤、角标、字幕色、配乐与拟音的唯一选择矩阵。
-- [制作质量红线](./references/craft-guide.md)定义规格、字幕、图表抽验、声音母带与片尾文献。
-- [VIDEO-ROUTING v2.1](./references/model-routing.md)定义开拍前红队审稿、试片和终片的四轨验收。
+## 先定观众，再选方法
 
-## 铁律 0 · 开拍前逐项确认
+| 任务 | 最先验证的问题 | 按需读 |
+|---|---|---|
+| 知识讲解、机制演示 | 观众能从哪一步看出原因？条件变了，结论还成立吗？ | [故事与图表](references/anti-ppt-motion-guide.md)中的故事引擎、先演后命名和选图 |
+| 宣传、产品与成果 | 谁的哪件事发生了什么可验证的变化？陌生观众能否复述？ | [成果片分支 II-B](references/anti-ppt-motion-guide.md)、[受众首看](references/model-routing.md) |
+| 剧情、角色或沉浸式体验 | 谁做了什么，谁因此回应？哪处细节让人想继续看、留下或出发？ | [动作、空间与连续性](references/continuity.md) |
+| 局部修订、版本交付 | 相对哪版，哪一段、哪一层可改？如何证明其余内容保住了？ | [连续性诊断](references/continuity.md)、[复审与交付](references/model-routing.md) |
 
-每次新片先逐项核对。把缺少的必填内容一次要齐，明确告知用户「这 5 项已默认锁好，想改哪项提一句即可」。确认时记下本期所选的故事引擎 I–IV、皮肤和角标方案、配乐策略。
+混合题材按镜头目的选。讲解用证据，邀请用回应，数据用同一把尺。不要为了套模板强加人物、技术术语、反转、配乐或固定片长。
 
-| # | 确认项 | 本期核对 |
-|---:|---|---|
-| 1 | **选题与核心问题** | 必填。用选题三问帮助用户明确 3 秒钩子、贯穿道具和后段反转。 |
-| 2 | **知识素材与分镜线索** | 必填。核对现有文案、案例或数据，缺资料时取得先联网查证和起草分镜的授权。 |
-| 3 | **视频规格与比例** | 默认 Remotion 16:9 横屏，规格见[制作质量红线](./references/craft-guide.md)。 |
-| 4 | **配乐与卡点** | 默认 `bgm-02` 单曲实测重拍。按[场景选择矩阵](./references/tutorial-playbook.md)记下能量分段或换曲、变速策略，校准口径见[制作质量红线](./references/craft-guide.md)。 |
-| 5 | **字幕与拟音** | 默认不配音、底部宋体中文字幕和库内合成 WAV。按[场景选择矩阵](./references/tutorial-playbook.md)选字幕高亮色，材质或力度有解释作用时替换为具身拟音。 |
-| 6 | **视觉与分页** | 默认黑金博物与四角固定展签。按[场景选择矩阵](./references/tutorial-playbook.md)定皮肤、角标和转场，按[故事与表达](./references/anti-ppt-motion-guide.md)选故事引擎。 |
-| 7 | **试片与验收** | 默认开头先做 10 秒试片，按[四轨验收规范](./references/model-routing.md)通过后交用户拍板，再分幕推进。 |
+## 执行顺序
 
-指定新配乐或参考图但未提供本地文件时，先索要对应素材。
+1. **核对约定。** 从对话、附件和已有工程提取受众与意图、可用素材与授权、比例与帧率、声音、字幕、视觉和验收方式。辨明“参考气质”“指定照用”“只供评审”。仅问会改变结果而又无法查明的事项。把明确喜欢的细节、禁止改动、已确认版本和仍待确认的事项分开记录。
+2. **排因果和时间。** 事实片在 `notes/sources.md` 分开实测、目标、示范与出处。新片可在 `notes/treatment.md` 写观众看前和看后的差别，再列四栏分镜。先看去掉解释层后能否读懂动作或变化，再加字幕和声音。音乐主导的片子先剪授权音频、重新测拍。现场声或已锁画面的片子以动作和原时间轴为准。选风格和转场时读[场景手法](references/tutorial-playbook.md)。
+3. **先验证最难的一段。** 按项目约定做样片。常规知识片可先做开头约 10 秒。局部难点可取连续动作和前后接缝，用同一时刻的新旧全幅与局部对照。用户要求先看样片时，到此等确认。多处出现同类失真，先查共同的图层、运动或合成方式，再决定改几处。
+4. **制作与质检。** 写 Remotion 时配合 `remotion-best-practices`。画面按帧可复现，动作、字幕和声画遵循同一时间基准。规格、可运行示例与脚本边界见[制作与检查](references/craft-guide.md)。在已安装的独立技能里，用技能目录下的脚本。工作台、参考音源和拟音库仅在项目实际提供时使用。
+5. **交付与复审。** 按[五轨验收](references/model-routing.md)核实实片。先记观察，再对照意图。输出可用文件、实际查过的版本和范围、未验证项。保留确认版，预览与终版分开。按用户授权决定是否升规格。发布、对外发送或清理旧版另按授权处理。
 
-## 标准制作流水线
+## 工具速查
 
-1. **查证与拆题**先读一手材料并写 `episodes/<ep-slug>/notes/sources.md`。将所选引擎、3 零件世界、核心洞见、T3 概念与失效边界，以及已确认的皮肤、角标、声音方案写入 `notes/treatment.md`。四栏故事板按[故事与表达](./references/anti-ppt-motion-guide.md)组织，逐幕过删字测试。
-2. **测拍与锁帧**复用 `.beats.json` 或跑 [analyze_beats.py](./scripts/analyze_beats.py) 测新曲。按[场景选择矩阵](./references/tutorial-playbook.md)处理配乐段落，按[制作质量红线](./references/craft-guide.md)校准音频。输出 `storyboard.md` 给人看，`timeline.ts` 统一锁定拍点、动作、字幕、机制证据帧与图表起帧。分镜交用户确认，Carbon 审稿通过后进入场景编码。
-3. **做分幕与拟音**按拍点写独立场景，复用库内 WAV 或用具身拟音替换。需要新的合成音色时用 [synth_sfx.py](./scripts/synth_sfx.py)。动作音时序及混音按[制作质量红线](./references/craft-guide.md)执行。
-4. **先试片，再做全片**先渲染 `pilot-10s.mp4`，用 [make_contact_sheet.py](./scripts/make_contact_sheet.py) 产接触表，过[四轨验收](./references/model-routing.md)后交用户拍板。通过后再做余下各幕。全片再过四轨验收。终片 `final.mp4`、片尾短文献与 `publish.md` 按[制作质量红线](./references/craft-guide.md)验收，归档在 `episodes/<ep-slug>/`。
+- [检查时间轴与媒体](scripts/track1_audit.py)按参数执行。字幕由表达式生成时，提供同版已展开的时间轴。
+- [检查修订范围](scripts/check_revision.py)适合同尺寸、时间轴和音轨锁定的版本。以下从仓库根目录运行。例如 24 fps 片段中允许从 9.000 秒起改到 12.000 秒之前，零起点帧区间是 `[216,288)`，共 72 帧。`--allow` 可重复。它只放开时段内的画面，不能证明镜内只改了指定图层。表情、刚体和烧录字幕另做遮罩或同帧复核，外置字幕单独比对。
+
+```sh
+python skills/vibe-knowledge-video/scripts/check_revision.py approved.mp4 candidate.mp4 --allow 216:288
+```
+
+- [接触表](scripts/make_contact_sheet.py)定位关键帧。动作连续性要看中间帧与正常速度。
+- [多段混音](scripts/master_audio.py)、[测拍](scripts/analyze_beats.py)、[合成拟音](scripts/synth_sfx.py)按任务选择。参考链接或节拍表本身不提供音频使用权。

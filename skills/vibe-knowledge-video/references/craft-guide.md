@@ -1,44 +1,84 @@
-# Vibe 知识大赏导演级制作手册
+# 制作与检查
 
-本手册定义出片验收口径。选型查 [tutorial-playbook.md](./tutorial-playbook.md)，叙事、术语和图表查 [anti-ppt-motion-guide.md](./anti-ppt-motion-guide.md)，验收分工查 [model-routing.md](./model-routing.md)。
+以下命令在仓库根目录执行。新项目先读约定，片长、比例、审片精度和音频目标以当期交付为准。示例路径换成自己的文件。`[a,b)` 从第 a 帧到第 b 帧之前，首帧为 0。
 
-## 1. 选题三问与事实核查
+## 1. 创作前核对
 
-1. 前 **3 秒钩子**能让观众先猜、先选，或马上感到一个反常识冲突吗？
-2. 观众能不能跟住同一件**贯穿首尾的道具**或最小单位？
-3. **中后段反转**能否用可见证据推翻观众的一个预期？
+- 开头观众想知道什么，能跟住哪件东西，结尾哪处证据或回应能让他改变看法？写清观众、用途和一个能被检查的变化。故事和图表见[故事与表达](anti-ppt-motion-guide.md)。
+- 对数据、年份、人名和因果结论，在 `notes/sources.md` 记下出处、原始位置、日期、单位、分母、时间窗和可公开范围。把基线、实测、估算或目标、课堂示范分开。群人数无法直接推出参训人数。只核与任务相关且获准读取的转发、附件和内嵌图，未能查证就标未知或删去。
+- 真实截图保留有用上下文，优先 `objectFit: 'contain'`。需要取局部就交代范围。敏感信息先可靠移除，勿把轻度失焦当作匿名化。展示前后变化要能证明是同一对象。片尾或配套说明列实际引用和授权信息。
+- 新知识片可从 1920×1080、30 fps、无配音中文短片起步。宣传片时长随受众任务，竖屏构图按发布端检查。试片选能验证方法的一段。升到更高规格前，核对本项目需要的确认。
 
-凡涉及年份、人名、数字、历史实验、产品指标和原著书名，先联网或读一手材料，把说法和出处记进 `notes/sources.md`。查不到的数字和典故删去，正文角标的文献按当期方案展示。
+## 2. 字幕与镜头
 
-## 2. 开拍前的创意方案
+1. 常规中文字幕可先试每条 15 个字以内、3 秒、1080p 下约 40 px。短对白、标签和双语字幕另定。以原速读完后是否来得及看懂动作为准。高亮分段合并计数，标点和数字也占空间。字数不能代替像素测量。
+2. 按平台实测水印和按钮占区。复杂底图可加深衬底或换位。字幕、编号和标记放在镜头变换及运动模糊之后。检查进入、退出和共现期，连标点和底条也查。保留揭晓后的净画时间。
+3. 图表首次变化的约 0.2 秒可取 `F + ceil(0.2 × fps) − 1` 抽验。30 fps 即 F+5。检查第一眼的差别、单位与同尺口径。选首帧、接触前后、转场中点和最密字幕生成带帧号接触表。
+4. Remotion 由帧号驱动。运动可用 `spring()` 或带缓动的 `interpolate()`，明确线性时钟和匀速读数可保留。拒绝非确定性计时。SVG 描线同时声明 `pathLength={1}`、`strokeDasharray="1 1"` 和 `strokeDashoffset={1 - progress}`。虚线用裁切层展开。动层离开后复查旧底。更多方法见[连续性](continuity.md)。
 
-在 `notes/treatment.md` 写一句核心洞见，交代观众看前和看后会怎样想。按 [anti-ppt-motion-guide.md](./anti-ppt-motion-guide.md) 选择故事引擎 I–IV，定义 3 零件世界，按需画物理道具，用升级四栏故事板逐幕通过删字测试。安排多个 Drop 时，各自用不同的物理动作做高潮。
+## 3. 选对音频路径
 
-## 3. 字幕、术语、图表与文献验收
+- **现场声、解说或已锁音轨**按原时间轴对齐。实击跟接触，先听环境和混音，再决定是否让下一场底声提前。找不到指定音乐时说明现状，不把参考链接、节拍文件或临时配乐当作原声。静音交付无需测拍。
+- **以音乐为主**先听实际获准使用的录音。试听候选接缝两侧，结合 RMS 窗口和每 0.1 秒的分段值检查尾音、鼓点与音色。剪好后重新测拍，再锁 `timeline.ts`。起伏不足才分段，避免自动给每次变化配重击。多音轨时核实所选音轨，以下工具读取第一条音轨。
+- **混音**可从 50–90 ms 等功率交叉淡化试起。实击被盖住时，先轻压背景再回升。短片母带默认目标 −14 LUFS（容差 1.5 LU），WAV 真峰值上限默认 −1.6 dBTP。最终 AAC 重测，默认上限 −1 dBTP。安静段、短促音效和片尾淡出还要单听，不能靠全片均值判断。
 
-- 从 `timeline.ts` 合并同一条字幕的普通与高亮片段，按最终可见字符逐条断言 **≤15 字**，标点、数字、字母都计入。字号 **≥40px**，每条停留 **≥90 帧（30fps 下 3.0s）**。跟阅读节奏留白，避开转场换字。
-- 横竖屏的**字幕安全区**均留在画面底部 **22%**，横屏四周留边 **≥72px**，竖屏避开右侧 **≥140px** 和底部 **≥340px**。按实际发布平台和画幅实测水印占区，检查字幕包围盒零相交、零截断、零叠字。《平台期》的 16–18 字字幕曾撞抖音右下角水印。
-- 为检验 **T3 先演后名**，从时间线逐个检查每期声明的 T3 术语，断言首次在字幕、标题或角标等画面文字里出现的帧**晚于**对应的机制证据帧。
-- **0.2 秒图表抽验**以每个图表动作起帧 `F` 为基准。从 30fps 的六帧观察窗口取第 6 帧 **`F+5`**。用 `make_contact_sheet.py --frames` 将该帧和每幕首帧、主事件帧、转场中帧、字幕最密帧放进带帧号的接触表，验差异线索可见、零独立图例、灰度可辨。
-- 终片的**片尾文献**列实际引用的作者、年份、短题，逐条比对 `notes/sources.md` 并验安全区和可读性。完整题名和链接归档到 `publish.md`，同时交付 3 个备选标题、简介和 5 个发布标签。
+可选 `episodes/demo/audio.json` 如下。路径相对于该 JSON，假定有至少 12 秒的授权音源。段落按输出时间排序，`crossfade_sec` 属于后段，拼接需给两边留足采样。单段偏移检查只是局部相关性检测。素材太短、静音或无判别力会跳过。它不校正任意容器延迟。
 
-## 4. 卡点、拟音与母带
+```json
+{
+  "source_bgm": "source.wav", "fps": 30, "duration_sec": 6,
+  "segments": [
+    {"src_start_sec": 0, "out_start_sec": 0, "duration_sec": 3},
+    {"src_start_sec": 8, "out_start_sec": 3, "duration_sec": 3, "crossfade_sec": 0.07}
+  ],
+  "ducks": [{"start_sec": 3, "end_sec": 3.25, "depth_db": -3}],
+  "sfx": [{"file": "../../assets/sfx/wood_tap.wav", "frame": 90, "volume": 0.35}]
+}
+```
 
-- **切幕**贴 `downbeats_frame`，关键事件落在重拍，重复动作可用拍或半拍。揭晓前可加速收拢到重拍。Drop 前 `0.3–1.0s` 收暗聚点蓄力，重拍释放时可叠 `2–3 帧` 微震屏。
-- **实击音**与画面动作同帧，或画面早 **≤1 帧**。气声 J-Cut 提前 **4–6 帧**。同帧动作音 **≤2 层**，把尾音计入。
-- 按动作重量选**拟音**。密鼓或高潮叠音窗口，用音量曲线平滑下压 BGM `2–4 dB` 后回升，让动作声听得清。
-- 用 **48kHz** 波形互相关把 M4A/MP3 容器起始偏移校准为 **0 样点**。用 `ffmpeg -i <成片> -vn -af ebur128=peak=true -f null -` 测综合响度 **`-14 ± 1.5 LUFS`**、**True Peak ≤ `-1.0 dBTP`**。终片另查 LRA 和各段 3 秒短时响度，10 秒试片用 3 秒短时响度排查突跳。
+```sh
+python skills/vibe-knowledge-video/scripts/master_audio.py --audit-points episodes/demo/source.wav --times 3,8 --window 2
+python skills/vibe-knowledge-video/scripts/master_audio.py --spec episodes/demo/audio.json --out-bgm episodes/demo/bed.wav --out-mix episodes/demo/mix.wav --reanalyze-beats episodes/demo/bed.beats.json
+```
 
-## 5. 构图、动效与 Remotion 代码
+只用可信配置。输出路径分开，保留源文件和上轮版本。无稳定脉冲时去掉 `--reanalyze-beats`，按事件手工标记。如工作台混音失败，可先用 `--muted` 导出，再用 FFmpeg 从视频取画面、从混音取声音，复听首尾及关键接触点。
 
-- **默认规格**采用 Remotion **4.0.547**，横屏 **1920×1080（16:9）**，**30fps**，约 **90–150 秒**。不配音。竖屏版采用 **1080×1920**，按当期锁定规格验。
-- 构图时让主体实验占画面宽 **≥35%**，按当期皮肤合成角标和字幕。转场中帧查纯黑空屏与双层文字重影，核心文字沿用字幕字号下限，检查中文缺字。
-- 按 [anti-ppt-motion-guide.md](./anti-ppt-motion-guide.md) 做三频并行运动。关键登场 `1–3 帧` 预备，同组 `3–4 帧` 错峰，配合多属性和实时描边。完全静止超过 **2 秒**打回。核心洞见处留出消化时间，可用轻微呼吸维持画面。
-- 每幕拆成独立组件文件，`timeline.ts` 作为锁帧唯一真相。动画取 `useCurrentFrame()`，运动用 `spring()` 或带 `Easing` 的插值。静态扫描禁止裸线性位移或缩放、`Math.random()`、CSS `transition` / `@keyframes` 与 `setTimeout`。条件样式两分支写完整值，字体显式加载许可和显示效果均已核实的中文字体。
-- 大量粒子（超过 200 个）优先 Canvas 或精简 SVG，快速甩镜按需用运动模糊。音轨与场景组件解耦，按分幕边界修复。
+## 4. 可运行的质检
 
-## 6. 出片门槛
+[track1_audit.py](../scripts/track1_audit.py) 按选择执行。`--studio` 只用本地安装的 TypeScript。`--episode-src` 检查子目录 TS/TSX 的常见非确定性调用、SVG 遗漏和字符串或 JSX 中的禁词。线性插值列为人工复核。它读取语法树，不执行剧集代码。别名、动态拼字、实拍图中的文字和实际显示时点仍要看画面。
 
-1. 开头先做 **10 秒试片**。默认 30fps 帧区间为 `[0, 300)`，四轨按 [model-routing.md](./model-routing.md) 验收并交用户拍板，再分幕推进。
-2. 试片和终片都跑 `npx.cmd tsc --noEmit`（退出码 0）和源码扫描。用 `ffprobe` 验目标分辨率、锁定帧率和帧数（总帧偏差 **≤1 帧**），默认输出 H.264 和 **48kHz AAC**，画面与音轨完整且能解码。
-3. 同时按本手册核对接触表、字幕、术语和波形。终版增加短文献与发布包核验。
+时间轴可在 `timeline.ts` 声明同名常量数组。含计算表达式时，由可信工程在渲染时导出同版 JSON，用 `--timeline-json` 传入。`TRANSITION_WINDOWS` 只列确实不能压字的窗口。`T3_CONCEPTS` 用于先演后名。无需检查的可选数组可省略，明确无字幕写 `CAPTIONS: []`。
+
+```json
+{
+  "fps": 24,
+  "CAPTIONS": [
+    {"from": 0, "to": 72, "text": "换一种路面再试"},
+    {"from": 78, "to": 150, "segments": [{"text":"这就是"}, {"text":"摩擦力"}]}
+  ],
+  "TRANSITION_WINDOWS": [[72,78]],
+  "T3_CONCEPTS": [{"term":"摩擦力", "evidenceFrame":61, "firstNamedFrame":78}]
+}
+```
+
+源码与视频合验时，时间轴应是该输出版本的相对帧号。仅一段试片时先裁出匹配的时间轴，或将全片时间轴与试片规格分别检查。
+
+额外 `--t3-spec` 文件是规则数组，也支持 `evidence_frame`、`first_named_frame`、`tokens`（同义词）与 `forbidden_files`（命名前禁止出现该词的文件名或相对路径）。首次命名必须晚于证据。核对正片，确认实际首次出现和声明一致。上例存为 `episodes/demo/timeline.json`。
+
+```sh
+python skills/vibe-knowledge-video/scripts/track1_audit.py --timeline-json episodes/demo/timeline.json --fps 24 --min-seconds 3 --max-chars 15
+python skills/vibe-knowledge-video/scripts/track1_audit.py --video episodes/demo/preview.mp4 --width 1080 --height 1920 --fps 24 --expected-frames 150 --audio reference
+python skills/vibe-knowledge-video/scripts/make_contact_sheet.py episodes/demo/preview.mp4 --frames 0,60,61,62,72,77,78,149 --cols 4 --guides --out episodes/demo/stills.png
+```
+
+`--video` 检查 H.264、显示尺寸和实际解码帧数。`--fps` 以文件报告的帧率核对，分数可写 `30000/1001`。`--expected-frames` 要求精确相等。带声默认 48 kHz 双声道 AAC。`--audio master` 执行默认响度门槛，`reference` 只测量电平，`silent` 要求没有音轨。工具不能代替实速观看、逐点同步和真机测试。
+
+## 5. 锁定范围与交付
+
+只准改动部分画面时，在分辨率、时间轴和声音应一致的两个短片上运行 [check_revision.py](../scripts/check_revision.py)。例如仅允许第 24 到 47 帧和第 96 到 119 帧变化。
+
+```sh
+python skills/vibe-knowledge-video/scripts/check_revision.py episodes/demo/before.mp4 episodes/demo/after.mp4 --allow 24:48 --allow 96:120
+```
+
+核对实际改动区间，包含首尾接缝。内嵌和外置字幕轨另查文件与时码，烧录字幕在允许变动的帧内仍须目检。工具比较第一路画面的解码像素、时间戳、帧时长、常见色彩标记与最多一路音频的解码 PCM。无需解码音频的场景可给两份都无声的底片。严格比较在无关区域被重新压缩时也会报差，不能据此断言表演变了。不同景别、时长、升规格或重新混音时，按共同事件做同帧对照，另查授权变动的部分。最后按[审片流程](model-routing.md)验收实际交付文件。
